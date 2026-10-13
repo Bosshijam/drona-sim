@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+import { terrainHeight } from '../world/terrain';
+import { Boid, FlockRules, flockForce } from './boids';
+import { createMultirotorModel, spinRotors } from './models';
+import {
+  Threat, ThreatContext, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject,
+} from './threat';
+
+interface Member extends Boid {
+  rotors: THREE.Object3D[];
+  aim: THREE.Vector3; // its own impact point, so they spread over the post
+  alive: boolean;
+}
+
+// Flocking rules while travelling (tight group) and while attacking (spread out).
+const TRAVEL_RULES: FlockRules = { separationDist: 6, viewDist: 30, separation: 30, alignment: 0.8, cohesion: 0.3 };
+const ATTACK_RULES: FlockRules = { separationDist: 4, viewDist: 15, separation: 20, alignment: 0, cohesion: 0 };
+const MAX_SPEED = 26; // m/s
+
+// Swarm: a group of small drones that fly together using boids,
+// then split up and each dive onto a different part of the post.
+export class Swarm extends Threat {
+  readonly kind = 'swarm' as const;
+  private members: Member[] = [];
+  private centre = new THREE.Vector3();
+  private force = new THREE.Vector3();
+  private desired = new THREE.Vector3();
+
+  constructor(size = 12) {
+    super();
+    const origin = randomSpawn(1000, 50);
+    const heading = new THREE.Vector3().subVectors(STRIKE_POINT, origin).setY(0).setLength(18);
+
+    for (let i = 0; i < size; i++) {
+      const model = createMultirotorModel(1.8, '#33373b');
+      model.group.position.set(
+        origin.x + THREE.MathUtils.randFloatSpread(30),
+        origin.y + THREE.MathUtils.randFloatSpread(10),
+        origin.z + THREE.MathUtils.randFloatSpread(30),
+      );
+      this.mesh.add(model.group); // this.mesh stays at (0,0,0), so member positions are world positions
+      this.members.push({
+        mesh: model.group,
+        velocity: heading.clone(),
+        rotors: model.rotors,
+        aim: new THREE.Vector3(
+          STRIKE_POINT.x + THREE.MathUtils.randFloatSpread(16),
+          STRIKE_POINT.y,
+          STRIKE_POINT.z + THREE.MathUtils.randFloatSpread(16),
+        ),
+        alive: true,
+      });
+    }
+    this.updateCentre();
+    this.phase = 'FORMATION';
+  }
+
+  get position(): THREE.Vector3 {
+    return this.centre;
+  }
+
+  get count(): number {
+    return this.members.length;
+  }
+
+  update(dt: number, ctx: ThreatContext): void {
+    if (this.phase === 'FORMATION' && Math.hypot(this.centre.x, this.centre.z) < 160) this.phase = 'ATTACK';
+    const attacking = this.phase === 'ATTACK';
+    const rules = attacking ? ATTACK_RULES : TRAVEL_RULES;
+
+    for (const m of this.members) {
+      const p = m.mesh.position;
+
+      // 1) Flocking push from neighbours.
+      flockForce(m, this.members, rules, this.force);
+
+      // 2) Where this member wants to go.
+      if (attacking) {
+        this.desired.subVectors(m.aim, p).setLength(MAX_SPEED);
+      } else {
+        this.desired.subVectors(STRIKE_POINT, p).setY(0).setLength(18);
+        this.desired.y = (terrainHeight(p.x, p.z) + 45 - p.y) * 1.0; // cruise ~45 m up
+      }
+      this.force.addScaledVector(this.desired.sub(m.velocity), 1.5);
+
+      // 3) Apply: acceleration changes velocity, velocity changes position.
+      m.velocity.addScaledVector(this.force, dt).clampLength(0, MAX_SPEED);
+      p.addScaledVector(m.velocity, dt);
+      orientMultirotor(m.mesh, m.velocity, attacking ? 1.2 : 0.6);
+      spinRotors(m.rotors, dt);
+
+      if ((attacking && p.distanceTo(m.aim) < 2) || belowGround(p)) {
+        ctx.explode(p.clone());
+        m.alive = false;
+        this.mesh.remove(m.mesh);
+        disposeObject(m.mesh);
+      }
+    }
+
+    this.members = this.members.filter((m) => m.alive);
+    if (this.members.length === 0) {
+      this.phase = 'IMPACT';
+      this.done = true;
+      return;
+    }
+    this.updateCentre();
+  }
+
+  // The swarm's "position" and "velocity" are the averages of all members.
+  private updateCentre(): void {
+    this.centre.set(0, 0, 0);
+    this.velocity.set(0, 0, 0);
+    for (const m of this.members) {
+      this.centre.add(m.mesh.position);
+      this.velocity.add(m.velocity);
+    }
+    this.centre.divideScalar(this.members.length);
+    this.velocity.divideScalar(this.members.length);
+  }
+}

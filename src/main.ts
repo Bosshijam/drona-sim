@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createTerrain, terrainHeight } from './world/terrain';
 import { addSkyAndLights } from './world/sky';
 import { createDefencePost, updateDefencePost } from './world/defencePost';
-import { Drone } from './world/drone';
+import { Explosion } from './world/explosion';
+import { Threat, ThreatContext, ThreatKind, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
 
 // ---------- 1. Renderer: draws the 3D world into the <canvas> ----------
 const canvas = document.getElementById('sim-canvas') as HTMLCanvasElement;
@@ -38,32 +39,64 @@ scene.add(createTerrain());
 const post = createDefencePost();
 scene.add(post);
 
-// Drone starts ~700 m away, 55 m up, and flies toward the post (just above the camera).
-// At 22 m/s that is roughly a 30 second approach. Push -700 further out (e.g. -1200)
-// for a longer run, or closer (e.g. -400) for a quicker test.
-const droneStart = new THREE.Vector3(-90, terrainHeight(-90, -700) + 55, -700);
-const droneTarget = new THREE.Vector3(0, 9, 8);
-const drone = new Drone(droneStart, droneTarget);
-scene.add(drone.mesh);
+// ---------- 4. Threats and explosions ----------
+let threats: Threat[] = [];
+let explosions: Explosion[] = [];
 
-// ---------- 4. HUD (text overlay) ----------
-const hudRange = document.getElementById('hud-range')!;
-const hudAlt = document.getElementById('hud-alt')!;
-const hudSpeed = document.getElementById('hud-speed')!;
+// What threats are allowed to do to the world.
+const ctx: ThreatContext = {
+  scene,
+  explode(at) {
+    const boom = new Explosion(at);
+    scene.add(boom.mesh);
+    explosions.push(boom);
+  },
+};
 
-function updateHud(): void {
-  const range = drone.mesh.position.distanceTo(camera.position);
-  const p = drone.mesh.position;
-  const altAgl = p.y - terrainHeight(p.x, p.z); // height above the ground below it
-  hudRange.textContent = `${range.toFixed(0)} m`;
-  hudAlt.textContent = `${altAgl.toFixed(0)} m AGL`;
-  hudSpeed.textContent = drone.arrived ? 'IMPACT / ARRIVED' : `${(drone.velocity.length() * 3.6).toFixed(0)} km/h`;
+function addThreat(kind: ThreatKind): void {
+  const threat = spawnThreat(kind);
+  scene.add(threat.mesh);
+  threats.push(threat);
 }
 
-// Press R to restart the drone's approach.
+function clearThreats(): void {
+  threats.forEach((t) => t.dispose(ctx));
+  threats = [];
+}
+
+// Keys 1-5 spawn a threat, C clears everything.
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'r' || e.key === 'R') drone.reset();
+  const kind = SPAWN_KEYS[e.key];
+  if (kind) addThreat(kind);
+  if (e.key === 'c' || e.key === 'C') clearThreats();
 });
+
+// ---------- 5. HUD (text overlay) ----------
+const hudContacts = document.getElementById('hud-contacts')!;
+let hudTimer = 0;
+
+function updateHud(dt: number): void {
+  // Updating text 10 times a second is plenty and keeps it readable.
+  hudTimer += dt;
+  if (hudTimer < 0.1) return;
+  hudTimer = 0;
+
+  if (threats.length === 0) {
+    hudContacts.innerHTML = '<tr><td colspan="6" class="hud-empty">No contacts. Press 1-5 to spawn.</td></tr>';
+    return;
+  }
+  hudContacts.innerHTML = threats
+    .map((t) => {
+      const p = t.position;
+      const range = p.distanceTo(camera.position);
+      const alt = p.y - terrainHeight(p.x, p.z); // height above the ground below it
+      const kmh = t.velocity.length() * 3.6;
+      const type = THREAT_LABELS[t.kind] + (t.count > 1 ? ` ×${t.count}` : '');
+      return `<tr><td>${t.id}</td><td>${type}</td><td>${t.phase}</td>`
+        + `<td>${range.toFixed(0)} m</td><td>${alt.toFixed(0)} m</td><td>${kmh.toFixed(0)} km/h</td></tr>`;
+    })
+    .join('');
+}
 
 // Keep the picture correct when the browser window is resized.
 window.addEventListener('resize', () => {
@@ -72,16 +105,28 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ---------- 5. Main loop: runs ~60 times per second ----------
+// ---------- 6. Main loop: runs ~60 times per second ----------
 const clock = new THREE.Clock();
 function animate(): void {
   // dt = seconds since last frame. Capped so a paused tab doesn't make things jump.
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  drone.update(dt);
+  for (const t of threats) t.update(dt, ctx);
+  for (const t of threats) if (t.done) t.dispose(ctx);
+  threats = threats.filter((t) => !t.done);
+
+  for (const boom of explosions) boom.update(dt);
+  for (const boom of explosions) {
+    if (boom.done) {
+      scene.remove(boom.mesh);
+      boom.dispose();
+    }
+  }
+  explosions = explosions.filter((b) => !b.done);
+
   updateDefencePost(post, dt);
   controls.update();
-  updateHud();
+  updateHud(dt);
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);

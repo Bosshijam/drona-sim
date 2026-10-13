@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+import { terrainHeight } from '../world/terrain';
+
+// Every kind of thing that can appear in the sky.
+export type ThreatKind = 'fpv' | 'loiter' | 'quad' | 'swarm' | 'bird';
+
+export const THREAT_LABELS: Record<ThreatKind, string> = {
+  fpv: 'FPV KAMIKAZE',
+  loiter: 'LOITERING MUNITION',
+  quad: 'QUADCOPTER',
+  swarm: 'SWARM',
+  bird: 'BIRDS',
+};
+
+// The spot inside the defence post that attackers aim for.
+export const STRIKE_POINT = new THREE.Vector3(0, 1.5, 0);
+
+// Things a threat may need from the outside world while it updates.
+export interface ThreatContext {
+  scene: THREE.Scene;
+  explode(at: THREE.Vector3): void;
+}
+
+let nextId = 1;
+
+// The shared "shape" of every threat. Each type (FPV, swarm, ...) fills in update().
+export abstract class Threat {
+  abstract readonly kind: ThreatKind;
+  readonly id = `TGT-${String(nextId++).padStart(2, '0')}`;
+  readonly mesh = new THREE.Group();
+  readonly velocity = new THREE.Vector3(); // metres per second
+  phase = 'INBOUND'; // what it is doing right now (shown on the HUD)
+  done = false; // set to true when it should be removed from the world
+
+  // Where the threat is. Groups (swarm, birds) override this with their centre point.
+  get position(): THREE.Vector3 {
+    return this.mesh.position;
+  }
+
+  // How many objects this contact is (1 for single drones, more for swarm/birds).
+  get count(): number {
+    return 1;
+  }
+
+  // Move one step forward in time. dt = seconds since the last frame.
+  abstract update(dt: number, ctx: ThreatContext): void;
+
+  // Remove from the scene and free GPU memory.
+  dispose(ctx: ThreatContext): void {
+    ctx.scene.remove(this.mesh);
+    disposeObject(this.mesh);
+  }
+}
+
+// ---------- Small helpers shared by the threat types ----------
+
+// A random start point in front of the post (within ±35° of straight ahead).
+export function randomSpawn(distance: number, heightAboveGround: number): THREE.Vector3 {
+  const bearing = THREE.MathUtils.degToRad(THREE.MathUtils.randFloat(-35, 35));
+  const x = Math.sin(bearing) * distance;
+  const z = -Math.cos(bearing) * distance;
+  return new THREE.Vector3(x, terrainHeight(x, z) + heightAboveGround, z);
+}
+
+// Turn the current velocity smoothly toward the desired one.
+// Higher agility = sharper turns (an FPV turns faster than a fixed-wing plane).
+export function steer(velocity: THREE.Vector3, desired: THREE.Vector3, agility: number, dt: number): void {
+  velocity.lerp(desired, Math.min(1, agility * dt));
+}
+
+const tmp = new THREE.Vector3();
+
+// Point a plane or bird so its nose (+Z) faces where it is flying.
+export function faceVelocity(obj: THREE.Object3D, velocity: THREE.Vector3): void {
+  if (velocity.lengthSq() < 1e-4) return;
+  obj.lookAt(tmp.copy(obj.position).add(velocity));
+}
+
+// Multirotors stay roughly level: they turn toward where they fly and tilt forward with speed.
+export function orientMultirotor(obj: THREE.Object3D, velocity: THREE.Vector3, maxTilt: number): void {
+  obj.rotation.order = 'YXZ'; // turn first, then tilt
+  if (Math.hypot(velocity.x, velocity.z) > 0.1) obj.rotation.y = Math.atan2(velocity.x, velocity.z);
+  obj.rotation.x = Math.min(velocity.length() * 0.02, maxTilt);
+  obj.rotation.z = 0;
+}
+
+// True if a point has hit the ground.
+export function belowGround(p: THREE.Vector3, margin = 0.3): boolean {
+  return p.y <= terrainHeight(p.x, p.z) + margin;
+}
+
+// Free the geometry and materials of an object and everything inside it.
+export function disposeObject(obj: THREE.Object3D): void {
+  obj.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.geometry.dispose();
+      (Array.isArray(child.material) ? child.material : [child.material]).forEach((m) => m.dispose());
+    }
+  });
+}

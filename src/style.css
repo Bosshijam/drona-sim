@@ -52,15 +52,25 @@ html, body {
   vertical-align: 2px;
 }
 
-.hud-readout {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 14px;
-  margin: 0;
+.hud-contacts {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.hud-readout dt { opacity: 0.6; }
-.hud-readout dd { margin: 0; font-variant-numeric: tabular-nums; }
+.hud-contacts th {
+  text-align: left;
+  font-weight: 400;
+  opacity: 0.6;
+  padding: 0 14px 2px 0;
+}
+
+.hud-contacts td {
+  padding: 1px 14px 1px 0;
+  white-space: nowrap;
+}
+
+.hud-empty { opacity: 0.6; }
 
 .hud-help {
   margin-top: 10px;

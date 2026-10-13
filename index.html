@@ -12,15 +12,17 @@
 
     <!-- Simple text overlay on top of the 3D view (the "HUD") -->
     <div id="hud">
-      <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 1 · SCENE TEST</span></div>
-      <dl class="hud-readout">
-        <dt>CONTACT</dt><dd id="hud-contact">UAV-01</dd>
-        <dt>RANGE</dt><dd id="hud-range">—</dd>
-        <dt>ALTITUDE</dt><dd id="hud-alt">—</dd>
-        <dt>SPEED</dt><dd id="hud-speed">—</dd>
-      </dl>
+      <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 2 · THREAT TYPES</span></div>
+      <table class="hud-contacts">
+        <thead>
+          <tr><th>ID</th><th>TYPE</th><th>STATUS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
+        </thead>
+        <tbody id="hud-contacts"></tbody>
+      </table>
       <div class="hud-help">
-        Drag to look around · scroll to zoom · <kbd>R</kbd> reset drone run
+        Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
+        <kbd>5</kbd> Birds · <kbd>C</kbd> clear all<br />
+        Drag to look around · scroll to zoom
       </div>
     </div>
   </body>
