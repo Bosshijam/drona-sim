@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
+import { randSpread } from '../scenario/random';
 import { Boid, FlockRules, flockForce } from './boids';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject, fall,
+  Threat, ThreatContext, RfEmitter, SpawnOptions, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject, fall,
 } from './threat';
 
 interface Member extends Boid {
@@ -26,17 +27,18 @@ export class Swarm extends Threat {
   private force = new THREE.Vector3();
   private desired = new THREE.Vector3();
 
-  constructor(size = 12) {
+  constructor(opts: SpawnOptions = {}) {
     super();
-    const origin = randomSpawn(1000, 50);
+    const size = opts.count ?? 12;
+    const origin = randomSpawn(1000, 50, opts);
     const heading = new THREE.Vector3().subVectors(STRIKE_POINT, origin).setY(0).setLength(18);
 
     for (let i = 0; i < size; i++) {
       const model = createMultirotorModel(1.8, '#33373b');
       model.group.position.set(
-        origin.x + THREE.MathUtils.randFloatSpread(30),
-        origin.y + THREE.MathUtils.randFloatSpread(10),
-        origin.z + THREE.MathUtils.randFloatSpread(30),
+        origin.x + randSpread(30),
+        origin.y + randSpread(10),
+        origin.z + randSpread(30),
       );
       this.mesh.add(model.group); // this.mesh stays at (0,0,0), so member positions are world positions
       this.members.push({
@@ -44,9 +46,9 @@ export class Swarm extends Threat {
         velocity: heading.clone(),
         rotors: model.rotors,
         aim: new THREE.Vector3(
-          STRIKE_POINT.x + THREE.MathUtils.randFloatSpread(16),
+          STRIKE_POINT.x + randSpread(16),
           STRIKE_POINT.y,
-          STRIKE_POINT.z + THREE.MathUtils.randFloatSpread(16),
+          STRIKE_POINT.z + randSpread(16),
         ),
         alive: true,
       });

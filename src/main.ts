@@ -13,7 +13,17 @@ import { TargetMarker } from './console/targetMarker';
 import { ClassifyPanel } from './console/classifyPanel';
 import { ResponseSystem } from './console/responses';
 import { rangeFromPost } from './console/util';
-import { Threat, ThreatContext, ThreatKind, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
+import { Threat, ThreatContext, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
+import { Scenario } from './scenario/scenario';
+import { ScenarioRunner } from './scenario/runner';
+import { ScenarioPanel } from './scenario/scenarioPanel';
+
+// Debug mode (open the page with ?debug at the end of the address):
+// keys 1-5 spawn threats directly and C clears them, for quick testing.
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
+
+// True while the user is typing in a text box (so keys like F or 1 don't trigger actions).
+const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
 
 // ---------- 1. Renderer: draws the 3D world into the <canvas> ----------
 const view = document.getElementById('view')!; // the left part of the screen
@@ -62,23 +72,31 @@ const ctx: ThreatContext = {
   },
 };
 
-function addThreat(kind: ThreatKind): void {
-  const threat = spawnThreat(kind);
+function addThreat(threat: Threat): void {
   scene.add(threat.mesh);
   threats.push(threat);
 }
 
-function clearThreats(): void {
+// Remove all threats and effects (used when a scenario starts).
+function clearWorld(): void {
   threats.forEach((t) => t.dispose(ctx));
   threats = [];
+  effects.forEach((fx) => {
+    scene.remove(fx.mesh);
+    fx.dispose();
+  });
+  effects = [];
 }
 
-// Keys 1-5 spawn a threat, C clears everything.
-window.addEventListener('keydown', (e) => {
-  const kind = SPAWN_KEYS[e.key];
-  if (kind) addThreat(kind);
-  if (e.key === 'c' || e.key === 'C') clearThreats();
-});
+if (DEBUG) {
+  document.getElementById('hud-debug')!.hidden = false;
+  window.addEventListener('keydown', (e) => {
+    if (isTyping(e)) return;
+    const kind = SPAWN_KEYS[e.key];
+    if (kind) addThreat(spawnThreat(kind));
+    if (e.key === 'c' || e.key === 'C') clearWorld();
+  });
+}
 
 // ---------- 5. HUD (text overlay) ----------
 const hudContacts = document.getElementById('hud-contacts')!;
@@ -91,7 +109,7 @@ function updateHud(dt: number): void {
   hudTimer = 0;
 
   if (threats.length === 0) {
-    hudContacts.innerHTML = '<tr><td colspan="5" class="hud-empty">No contacts. Press 1-5 to spawn.</td></tr>';
+    hudContacts.innerHTML = '<tr><td colspan="5" class="hud-empty">No contacts.</td></tr>';
     return;
   }
   // The true type is hidden: the trainee only sees what they classified it as.
@@ -137,6 +155,7 @@ radarCanvas.addEventListener('click', (e) => classifyPanel.select(radar.pick(e.c
 
 // Esc = deselect. M / J / F = monitor / jam / fire at the selected target.
 window.addEventListener('keydown', (e) => {
+  if (isTyping(e)) return;
   const key = e.key.toLowerCase();
   if (key === 'escape') classifyPanel.select(null);
   if (key === 'm') classifyPanel.respond('monitor');
@@ -144,12 +163,23 @@ window.addEventListener('keydown', (e) => {
   if (key === 'f') classifyPanel.respond('shoot');
 });
 
-// ---------- 8. Main loop: runs ~60 times per second ----------
+// ---------- 8. Scenarios ----------
+const runner = new ScenarioRunner();
+const scenarioPanel = new ScenarioPanel(document.getElementById('scenario')!, startScenario);
+
+function startScenario(scenario: Scenario): void {
+  clearWorld();
+  classifyPanel.select(null);
+  runner.start(scenario);
+}
+
+// ---------- 9. Main loop: runs ~60 times per second ----------
 const clock = new THREE.Clock();
 function animate(): void {
   // dt = seconds since last frame. Capped so a paused tab doesn't make things jump.
   const dt = Math.min(clock.getDelta(), 0.1);
 
+  runner.update(dt, addThreat);
   for (const t of threats) t.update(dt, ctx);
   for (const t of threats) if (t.done) t.dispose(ctx);
   threats = threats.filter((t) => !t.done);
@@ -171,6 +201,7 @@ function animate(): void {
   marker.update(classifyPanel.selected, camera);
   classifyPanel.update(dt, !marker.onScreen);
   updateHud(dt);
+  scenarioPanel.update(dt, runner, threats.length);
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);

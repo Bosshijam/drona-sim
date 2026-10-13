@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
+import { rand, randFloat, randSpread } from '../scenario/random';
 import { Boid, FlockRules, flockForce } from './boids';
 import { createBirdModel } from './models';
-import { Threat, randomSpawn, faceVelocity, disposeObject } from './threat';
+import { Threat, SpawnOptions, randomSpawn, faceVelocity, disposeObject } from './threat';
 
 interface Bird extends Boid {
   leftWing: THREE.Object3D;
@@ -27,26 +28,27 @@ export class BirdFlock extends Threat {
   private force = new THREE.Vector3();
   private time = 0;
 
-  constructor(size = 7) {
+  constructor(opts: SpawnOptions = {}) {
     super();
-    this.home = randomSpawn(350, 40);
+    const size = opts.count ?? 7;
+    this.home = randomSpawn(350, 40, opts);
 
     for (let i = 0; i < size; i++) {
       const model = createBirdModel();
       model.group.position.set(
-        this.home.x + THREE.MathUtils.randFloatSpread(20),
-        this.home.y + THREE.MathUtils.randFloatSpread(6),
-        this.home.z + THREE.MathUtils.randFloatSpread(20),
+        this.home.x + randSpread(20),
+        this.home.y + randSpread(6),
+        this.home.z + randSpread(20),
       );
       this.mesh.add(model.group);
       this.birds.push({
         mesh: model.group,
-        velocity: new THREE.Vector3(THREE.MathUtils.randFloatSpread(2), 0, THREE.MathUtils.randFloatSpread(2))
+        velocity: new THREE.Vector3(randSpread(2), 0, randSpread(2))
           .setLength(10),
         leftWing: model.leftWing,
         rightWing: model.rightWing,
-        flapPhase: Math.random() * Math.PI * 2,
-        flapRate: THREE.MathUtils.randFloat(7, 10),
+        flapPhase: rand() * Math.PI * 2,
+        flapRate: randFloat(7, 10),
       });
     }
     this.centre.copy(this.home);

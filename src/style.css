@@ -291,3 +291,55 @@ kbd {
 }
 
 .resp-msg:empty { display: none; }
+
+/* ---- Scenario panel ---- */
+#scn-select,
+#scn-seed,
+#scenario button {
+  border: 1px solid rgba(120, 255, 180, 0.35);
+  border-radius: 4px;
+  background: #04120b;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 6px;
+}
+
+#scn-select { width: 100%; }
+
+#scn-seed {
+  width: 70px;
+  margin-left: 4px;
+}
+
+#scn-seed:disabled { opacity: 0.5; }
+
+#scenario button { cursor: pointer; }
+#scenario button:hover { background: rgba(120, 255, 180, 0.12); }
+
+#scn-start {
+  background: #8dffbe !important;
+  color: #04120b !important;
+  font-weight: 700;
+}
+
+.scn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.scn-row label { margin-right: auto; }
+
+.scn-desc {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.scn-status {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #ffe14d;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Lesson 4: Swarm attack",
+  "description": "A 12-drone swarm with an FPV following behind. Shooting one drone at a time will not be enough.",
+  "seed": 404,
+  "events": [
+    { "time": 0, "type": "bird", "bearing": 15 },
+    { "time": 5, "type": "swarm", "bearing": 0, "count": 12 },
+    { "time": 25, "type": "fpv", "bearing": -25 }
+  ]
+}

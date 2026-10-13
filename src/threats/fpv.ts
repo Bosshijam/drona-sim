@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround, fall,
+  Threat, ThreatContext, RfEmitter, SpawnOptions, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround, fall,
 } from './threat';
 
 // FPV kamikaze: small, very fast racing drone carrying a warhead.
@@ -13,7 +13,7 @@ export class FpvDrone extends Threat {
   private speed = 38; // m/s (~137 km/h)
   private desired = new THREE.Vector3();
 
-  constructor() {
+  constructor(opts: SpawnOptions = {}) {
     super();
     const model = createMultirotorModel(2, '#3b3f2e');
     this.rotors = model.rotors;
@@ -27,7 +27,7 @@ export class FpvDrone extends Threat {
     warhead.position.set(0, -0.15, 0.25);
     this.mesh.add(warhead);
 
-    this.mesh.position.copy(randomSpawn(900, 20));
+    this.mesh.position.copy(randomSpawn(900, 20, opts));
     this.velocity.subVectors(STRIKE_POINT, this.position).setY(0).setLength(this.speed);
     this.phase = 'LOW APPROACH';
   }

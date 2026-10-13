@@ -14,7 +14,7 @@
 
         <!-- Simple text overlay on top of the 3D view (the "HUD") -->
         <div id="hud">
-          <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 3 · OPERATOR CONSOLE</span></div>
+          <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 4 · SCENARIOS</span></div>
           <table class="hud-contacts">
             <thead>
               <tr><th>ID</th><th>CLASS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
@@ -22,8 +22,10 @@
             <tbody id="hud-contacts"></tbody>
           </table>
           <div class="hud-help">
-            Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
-            <kbd>5</kbd> Birds · <kbd>C</kbd> clear all<br />
+            <div id="hud-debug" hidden>
+              DEBUG · Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
+              <kbd>5</kbd> Birds · <kbd>C</kbd> clear all
+            </div>
             Click a target or radar dot to select · <kbd>Esc</kbd> deselect<br />
           <kbd>M</kbd> monitor · <kbd>J</kbd> jam · <kbd>F</kbd> fire<br />
           Drag to look around · scroll to zoom
@@ -41,6 +43,18 @@
             <span><i class="line"></i>RF direction</span>
             <span><i class="cone"></i>camera view</span>
           </div>
+        </section>
+        <section class="panel" id="scenario">
+          <h2>SCENARIO <span class="panel-note" id="scn-clock">--:--</span></h2>
+          <select id="scn-select"></select>
+          <div class="scn-row">
+            <label>Seed <input id="scn-seed" type="number" min="0" /></label>
+            <button id="scn-start">START</button>
+            <button id="scn-load">LOAD JSON…</button>
+            <input id="scn-file" type="file" accept=".json,application/json" hidden />
+          </div>
+          <div id="scn-desc" class="scn-desc"></div>
+          <div id="scn-status" class="scn-status"></div>
         </section>
         <section class="panel" id="classify">
           <h2>TARGET</h2>

@@ -1,0 +1,11 @@
+{
+  "name": "Lesson 2: Drone among birds",
+  "description": "Two flocks of birds act as decoys. Use the RF detector to find the real drones hiding among them.",
+  "seed": 202,
+  "events": [
+    { "time": 0, "type": "bird", "bearing": -20 },
+    { "time": 0, "type": "bird", "bearing": 25, "count": 5 },
+    { "time": 8, "type": "quad", "bearing": 5 },
+    { "time": 30, "type": "fpv", "bearing": -30 }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Lesson 1: Single quadcopter",
+  "description": "One slow quadcopter approaches from ahead. Find it on radar and RF, classify it, and stop it before it drops its payload.",
+  "seed": 101,
+  "events": [
+    { "time": 3, "type": "quad", "bearing": -10 }
+  ]
+}

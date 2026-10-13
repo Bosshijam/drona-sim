@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { rand } from '../scenario/random';
 import { createFixedWingModel } from './models';
 import {
-  Threat, ThreatContext, STRIKE_POINT, randomSpawn, steer, faceVelocity, belowGround,
+  Threat, ThreatContext, SpawnOptions, STRIKE_POINT, randomSpawn, steer, faceVelocity, belowGround,
 } from './threat';
 
 const ORBIT_RADIUS = 260; // metres from the post
@@ -15,17 +16,17 @@ export class LoiteringMunition extends Threat {
   private propeller: THREE.Object3D;
   private speed = 32; // m/s (~115 km/h)
   private loiterTimer = 0;
-  private turnDir = Math.random() < 0.5 ? 1 : -1; // clockwise or anticlockwise orbit
+  private turnDir = rand() < 0.5 ? 1 : -1; // clockwise or anticlockwise orbit
   private desired = new THREE.Vector3();
   private carrot = new THREE.Vector3();
 
-  constructor() {
+  constructor(opts: SpawnOptions = {}) {
     super();
     const model = createFixedWingModel();
     this.propeller = model.propeller;
     this.mesh.add(model.group);
 
-    this.mesh.position.copy(randomSpawn(1100, 120));
+    this.mesh.position.copy(randomSpawn(1100, 120, opts));
     this.velocity.subVectors(STRIKE_POINT, this.position).setY(0).setLength(this.speed);
     this.phase = 'TRANSIT';
   }

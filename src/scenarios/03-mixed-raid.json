@@ -1,0 +1,12 @@
+{
+  "name": "Lesson 3: Mixed raid",
+  "description": "A radio-silent loitering munition, two FPV kamikazes and a quadcopter. Not every threat can be jammed.",
+  "seed": 303,
+  "events": [
+    { "time": 0, "type": "loiter", "bearing": 30 },
+    { "time": 2, "type": "bird", "bearing": -35 },
+    { "time": 20, "type": "fpv", "bearing": -15 },
+    { "time": 35, "type": "fpv", "bearing": 20 },
+    { "time": 40, "type": "quad", "bearing": 0 }
+  ]
+}

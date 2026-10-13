@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
+import { randFloat } from '../scenario/random';
 
 // Every kind of thing that can appear in the sky.
 export type ThreatKind = 'fpv' | 'loiter' | 'quad' | 'swarm' | 'bird';
@@ -34,7 +35,19 @@ export interface ThreatContext {
   explode(at: THREE.Vector3): void;
 }
 
+// Optional settings when creating a threat (scenario files can set these).
+export interface SpawnOptions {
+  bearing?: number; // degrees from straight ahead (0), clockwise; random if missing
+  distance?: number; // metres from the post; each type has its own default
+  count?: number; // number of members (swarm, birds only)
+}
+
 let nextId = 1;
+
+// Start numbering targets from TGT-01 again (used when a scenario starts).
+export function resetThreatIds(): void {
+  nextId = 1;
+}
 
 // The shared "shape" of every threat. Each type (FPV, swarm, ...) fills in update().
 export abstract class Threat {
@@ -92,9 +105,11 @@ export abstract class Threat {
 
 // ---------- Small helpers shared by the threat types ----------
 
-// A random start point in front of the post (within ±35° of straight ahead).
-export function randomSpawn(distance: number, heightAboveGround: number): THREE.Vector3 {
-  const bearing = THREE.MathUtils.degToRad(THREE.MathUtils.randFloat(-35, 35));
+// Start point in front of the post. Bearing is random within ±35° of straight ahead
+// unless the spawn options give one; distance can be overridden too.
+export function randomSpawn(defaultDistance: number, heightAboveGround: number, opts: SpawnOptions = {}): THREE.Vector3 {
+  const distance = opts.distance ?? defaultDistance;
+  const bearing = THREE.MathUtils.degToRad(opts.bearing ?? randFloat(-35, 35));
   const x = Math.sin(bearing) * distance;
   const z = -Math.cos(bearing) * distance;
   return new THREE.Vector3(x, terrainHeight(x, z) + heightAboveGround, z);

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { randFloat } from '../scenario/random';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, RfEmitter, randomSpawn, steer, orientMultirotor, belowGround, disposeObject,
+  Threat, ThreatContext, RfEmitter, SpawnOptions, randomSpawn, steer, orientMultirotor, belowGround, disposeObject,
 } from './threat';
 
 const HOVER_TIME_BEFORE_DROP = 4; // seconds
@@ -14,7 +15,7 @@ export class PayloadQuad extends Threat {
   private rotors: THREE.Object3D[];
   private speed = 14; // m/s (~50 km/h)
   private hoverPoint = new THREE.Vector3(
-    THREE.MathUtils.randFloat(-6, 6), 25, THREE.MathUtils.randFloat(-14, -6),
+    randFloat(-6, 6), 25, randFloat(-14, -6),
   );
   private timer = 0;
   private payload: THREE.Mesh | null; // null once it has exploded
@@ -23,7 +24,7 @@ export class PayloadQuad extends Threat {
   private desired = new THREE.Vector3();
   private home: THREE.Vector3; // where it took off (its "home point")
 
-  constructor() {
+  constructor(opts: SpawnOptions = {}) {
     super();
     const model = createMultirotorModel(3, '#2b2f33');
     this.rotors = model.rotors;
@@ -37,7 +38,7 @@ export class PayloadQuad extends Threat {
     this.payload.position.y = -0.4;
     this.mesh.add(this.payload);
 
-    this.mesh.position.copy(randomSpawn(800, 60));
+    this.mesh.position.copy(randomSpawn(800, 60, opts));
     this.home = this.position.clone();
     this.phase = 'APPROACH';
   }
