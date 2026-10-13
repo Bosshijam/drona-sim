@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround,
+  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround, fall,
 } from './threat';
 
 // FPV kamikaze: small, very fast racing drone carrying a warhead.
@@ -40,9 +40,29 @@ export class FpvDrone extends Threat {
     ];
   }
 
+  // Control link cut: FPV drones disarm their motors when the link is lost, so it falls.
+  jam(): boolean {
+    this.phase = 'JAMMED · FALLING';
+    return true;
+  }
+
   update(dt: number, ctx: ThreatContext): void {
-    spinRotors(this.rotors, dt);
     const p = this.position;
+
+    if (this.phase === 'JAMMED · FALLING') {
+      fall(this.velocity, dt);
+      p.addScaledVector(this.velocity, dt);
+      this.mesh.rotation.x += dt * 4; // tumbling
+      this.mesh.rotation.z += dt * 2.5;
+      if (belowGround(p)) {
+        ctx.explode(p.clone()); // warhead goes off where it lands
+        this.phase = 'CRASHED';
+        this.done = true;
+      }
+      return;
+    }
+
+    spinRotors(this.rotors, dt);
     const horizDist = Math.hypot(p.x - STRIKE_POINT.x, p.z - STRIKE_POINT.z);
 
     // Change phase based on distance to the post.

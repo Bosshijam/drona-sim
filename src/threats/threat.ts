@@ -15,6 +15,9 @@ export const THREAT_LABELS: Record<ThreatKind, string> = {
 // The spot inside the defence post that attackers aim for.
 export const STRIKE_POINT = new THREE.Vector3(0, 1.5, 0);
 
+// What the trainee chose to do about a target.
+export type ResponseKind = 'monitor' | 'jam' | 'shoot';
+
 // Radio bands (MHz) that drone control and video links commonly use.
 export type RfBand = 433 | 915 | 2400 | 5800;
 
@@ -42,6 +45,7 @@ export abstract class Threat {
   phase = 'INBOUND'; // what it is doing right now (shown on the HUD)
   done = false; // set to true when it should be removed from the world
   classifiedAs: ThreatKind | null = null; // what the trainee says it is (null = not yet)
+  response: ResponseKind | null = null; // the trainee's last chosen response
 
   // Where the threat is. Groups (swarm, birds) override this with their centre point.
   get position(): THREE.Vector3 {
@@ -61,6 +65,19 @@ export abstract class Threat {
   // Radio signals this threat is transmitting right now (none by default).
   rfEmitters(): RfEmitter[] {
     return [];
+  }
+
+  // The jammer blocks this threat's radio links. Returns true if that had any effect.
+  // Default: nothing happens (no radio link to jam).
+  jam(): boolean {
+    return false;
+  }
+
+  // Hit by gunfire. Default: destroyed (its warhead goes off).
+  shootDown(ctx: ThreatContext): void {
+    ctx.explode(this.position.clone());
+    this.phase = 'DESTROYED';
+    this.done = true;
   }
 
   // Move one step forward in time. dt = seconds since the last frame.
@@ -103,6 +120,12 @@ export function orientMultirotor(obj: THREE.Object3D, velocity: THREE.Vector3, m
   if (Math.hypot(velocity.x, velocity.z) > 0.1) obj.rotation.y = Math.atan2(velocity.x, velocity.z);
   obj.rotation.x = Math.min(velocity.length() * 0.02, maxTilt);
   obj.rotation.z = 0;
+}
+
+// Falling with motors off: gravity pulls it down, air slows it a little.
+export function fall(velocity: THREE.Vector3, dt: number): void {
+  velocity.y -= 9.81 * dt;
+  velocity.multiplyScalar(1 - 0.4 * dt);
 }
 
 // True if a point has hit the ground.

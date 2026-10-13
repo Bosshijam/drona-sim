@@ -3,7 +3,7 @@ import { terrainHeight } from '../world/terrain';
 import { Boid, FlockRules, flockForce } from './boids';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject,
+  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject, fall,
 } from './threat';
 
 interface Member extends Boid {
@@ -73,7 +73,34 @@ export class Swarm extends Threat {
     return [{ band: 2400, link: 'MESH', powerDbm: 17 + 10 * Math.log10(this.members.length) }];
   }
 
+  // The mesh network is how members coordinate and get commands.
+  // Jamming it makes every member lose control and fall.
+  jam(): boolean {
+    this.phase = 'JAMMED · FALLING';
+    return true;
+  }
+
+  // One burst can only bring down one member of the swarm.
+  shootDown(ctx: ThreatContext): void {
+    const m = this.members[0];
+    if (!m) return;
+    ctx.explode(m.mesh.position.clone());
+    this.removeMember(m);
+    this.members = this.members.filter((x) => x.alive);
+    if (this.members.length === 0) {
+      this.phase = 'DESTROYED';
+      this.done = true;
+    }
+  }
+
+  private removeMember(m: Member): void {
+    m.alive = false;
+    this.mesh.remove(m.mesh);
+    disposeObject(m.mesh);
+  }
+
   update(dt: number, ctx: ThreatContext): void {
+    const jammed = this.phase === 'JAMMED · FALLING';
     if (this.phase === 'FORMATION' && Math.hypot(this.centre.x, this.centre.z) < 160) this.phase = 'ATTACK';
     const attacking = this.phase === 'ATTACK';
     const rules = attacking ? ATTACK_RULES : TRAVEL_RULES;
@@ -81,35 +108,41 @@ export class Swarm extends Threat {
     for (const m of this.members) {
       const p = m.mesh.position;
 
-      // 1) Flocking push from neighbours.
-      flockForce(m, this.members, rules, this.force);
-
-      // 2) Where this member wants to go.
-      if (attacking) {
-        this.desired.subVectors(m.aim, p).setLength(MAX_SPEED);
+      if (jammed) {
+        // No control: just fall and tumble.
+        fall(m.velocity, dt);
+        p.addScaledVector(m.velocity, dt);
+        m.mesh.rotation.x += dt * 3;
+        m.mesh.rotation.z += dt * 2;
       } else {
-        this.desired.subVectors(STRIKE_POINT, p).setY(0).setLength(18);
-        this.desired.y = (terrainHeight(p.x, p.z) + 45 - p.y) * 1.0; // cruise ~45 m up
-      }
-      this.force.addScaledVector(this.desired.sub(m.velocity), 1.5);
+        // 1) Flocking push from neighbours.
+        flockForce(m, this.members, rules, this.force);
 
-      // 3) Apply: acceleration changes velocity, velocity changes position.
-      m.velocity.addScaledVector(this.force, dt).clampLength(0, MAX_SPEED);
-      p.addScaledVector(m.velocity, dt);
-      orientMultirotor(m.mesh, m.velocity, attacking ? 1.2 : 0.6);
-      spinRotors(m.rotors, dt);
+        // 2) Where this member wants to go.
+        if (attacking) {
+          this.desired.subVectors(m.aim, p).setLength(MAX_SPEED);
+        } else {
+          this.desired.subVectors(STRIKE_POINT, p).setY(0).setLength(18);
+          this.desired.y = (terrainHeight(p.x, p.z) + 45 - p.y) * 1.0; // cruise ~45 m up
+        }
+        this.force.addScaledVector(this.desired.sub(m.velocity), 1.5);
+
+        // 3) Apply: acceleration changes velocity, velocity changes position.
+        m.velocity.addScaledVector(this.force, dt).clampLength(0, MAX_SPEED);
+        p.addScaledVector(m.velocity, dt);
+        orientMultirotor(m.mesh, m.velocity, attacking ? 1.2 : 0.6);
+        spinRotors(m.rotors, dt);
+      }
 
       if ((attacking && p.distanceTo(m.aim) < 2) || belowGround(p)) {
         ctx.explode(p.clone());
-        m.alive = false;
-        this.mesh.remove(m.mesh);
-        disposeObject(m.mesh);
+        this.removeMember(m);
       }
     }
 
     this.members = this.members.filter((m) => m.alive);
     if (this.members.length === 0) {
-      this.phase = 'IMPACT';
+      this.phase = jammed ? 'CRASHED' : 'IMPACT';
       this.done = true;
       return;
     }

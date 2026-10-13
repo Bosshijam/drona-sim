@@ -5,11 +5,13 @@ import { createTerrain, terrainHeight } from './world/terrain';
 import { addSkyAndLights } from './world/sky';
 import { createDefencePost, updateDefencePost } from './world/defencePost';
 import { Explosion } from './world/explosion';
+import { Tracer } from './world/tracer';
 import { RadarScope } from './console/radar';
 import { RfDetector } from './console/rfDetector';
 import { setupViewPicking } from './console/picker';
 import { TargetMarker } from './console/targetMarker';
 import { ClassifyPanel } from './console/classifyPanel';
+import { ResponseSystem } from './console/responses';
 import { rangeFromPost } from './console/util';
 import { Threat, ThreatContext, ThreatKind, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
 
@@ -46,9 +48,9 @@ scene.add(createTerrain());
 const post = createDefencePost();
 scene.add(post);
 
-// ---------- 4. Threats and explosions ----------
+// ---------- 4. Threats and effects (explosions, tracers) ----------
 let threats: Threat[] = [];
-let explosions: Explosion[] = [];
+let effects: (Explosion | Tracer)[] = [];
 
 // What threats are allowed to do to the world.
 const ctx: ThreatContext = {
@@ -56,7 +58,7 @@ const ctx: ThreatContext = {
   explode(at) {
     const boom = new Explosion(at);
     scene.add(boom.mesh);
-    explosions.push(boom);
+    effects.push(boom);
   },
 };
 
@@ -121,7 +123,11 @@ const rf = new RfDetector(
 );
 
 // ---------- 7. Selecting and classifying targets ----------
-const classifyPanel = new ClassifyPanel(document.getElementById('classify')!);
+const responses = new ResponseSystem(ctx, (tracer) => {
+  scene.add(tracer.mesh);
+  effects.push(tracer);
+});
+const classifyPanel = new ClassifyPanel(document.getElementById('classify')!, responses);
 const marker = new TargetMarker(view);
 
 // Click in the camera view, or on a radar dot, to select a target.
@@ -129,9 +135,13 @@ setupViewPicking(view, camera, () => threats, (t) => classifyPanel.select(t));
 const radarCanvas = document.getElementById('radar')!;
 radarCanvas.addEventListener('click', (e) => classifyPanel.select(radar.pick(e.clientX, e.clientY)));
 
-// Esc = deselect.
+// Esc = deselect. M / J / F = monitor / jam / fire at the selected target.
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') classifyPanel.select(null);
+  const key = e.key.toLowerCase();
+  if (key === 'escape') classifyPanel.select(null);
+  if (key === 'm') classifyPanel.respond('monitor');
+  if (key === 'j') classifyPanel.respond('jam');
+  if (key === 'f') classifyPanel.respond('shoot');
 });
 
 // ---------- 8. Main loop: runs ~60 times per second ----------
@@ -144,14 +154,15 @@ function animate(): void {
   for (const t of threats) if (t.done) t.dispose(ctx);
   threats = threats.filter((t) => !t.done);
 
-  for (const boom of explosions) boom.update(dt);
-  for (const boom of explosions) {
-    if (boom.done) {
-      scene.remove(boom.mesh);
-      boom.dispose();
+  for (const fx of effects) fx.update(dt);
+  for (const fx of effects) {
+    if (fx.done) {
+      scene.remove(fx.mesh);
+      fx.dispose();
     }
   }
-  explosions = explosions.filter((b) => !b.done);
+  effects = effects.filter((fx) => !fx.done);
+  responses.update(dt);
 
   updateDefencePost(post, dt);
   controls.update();

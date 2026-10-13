@@ -21,6 +21,7 @@ export class PayloadQuad extends Threat {
   private payloadDropped = false;
   private payloadVel = new THREE.Vector3();
   private desired = new THREE.Vector3();
+  private home: THREE.Vector3; // where it took off (its "home point")
 
   constructor() {
     super();
@@ -37,6 +38,7 @@ export class PayloadQuad extends Threat {
     this.mesh.add(this.payload);
 
     this.mesh.position.copy(randomSpawn(800, 60));
+    this.home = this.position.clone();
     this.phase = 'APPROACH';
   }
 
@@ -46,6 +48,14 @@ export class PayloadQuad extends Threat {
       { band: 2400, link: 'CONTROL', powerDbm: 20 },
       { band: 5800, link: 'VIDEO', powerDbm: 23 },
     ];
+  }
+
+  // Consumer drones have a "failsafe": when the control link is lost they fly back
+  // to their home point. So jamming stops the attack (no payload drop), but the
+  // drone is not destroyed and escapes.
+  jam(): boolean {
+    if (this.phase !== 'EGRESS' && this.phase !== 'JAMMED · RETURNING HOME') this.phase = 'JAMMED · RETURNING HOME';
+    return true;
   }
 
   update(dt: number, ctx: ThreatContext): void {
@@ -74,6 +84,13 @@ export class PayloadQuad extends Threat {
         this.timer += dt;
         if (this.phase === 'HOVER' && this.timer > HOVER_TIME_BEFORE_DROP) this.dropPayload(ctx);
         if (this.timer > HOVER_TIME_BEFORE_DROP + HOVER_TIME_AFTER_DROP) this.phase = 'EGRESS';
+        break;
+      }
+      case 'JAMMED · RETURNING HOME': {
+        this.desired.subVectors(this.home, p).setY(0).setLength(this.speed);
+        this.desired.y = (this.home.y - p.y) * 0.5;
+        steer(this.velocity, this.desired, 1.5, dt);
+        if (p.distanceTo(this.home) < 20) this.done = true;
         break;
       }
       case 'EGRESS': {

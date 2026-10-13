@@ -239,9 +239,17 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
+  margin-bottom: 4px;
 }
 
-.class-buttons button {
+.resp-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+}
+
+.class-buttons button,
+.resp-buttons button {
   padding: 5px 4px;
   border: 1px solid rgba(120, 255, 180, 0.35);
   border-radius: 4px;
@@ -252,9 +260,11 @@ kbd {
   cursor: pointer;
 }
 
-.class-buttons button:hover { background: rgba(120, 255, 180, 0.12); }
+.class-buttons button:hover,
+.resp-buttons button:hover { background: rgba(120, 255, 180, 0.12); }
 
-.class-buttons button.active {
+.class-buttons button.active,
+.resp-buttons button.active {
   background: #8dffbe;
   color: #04120b;
 }
@@ -267,3 +277,17 @@ kbd {
 
 .tgt-feedback.right { color: #8dffbe; }
 .tgt-feedback.wrong { color: #ff7a6b; }
+
+.hit-chance {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.resp-msg {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #ffc77a;
+}
+
+.resp-msg:empty { display: none; }

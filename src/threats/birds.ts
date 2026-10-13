@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
 import { Boid, FlockRules, flockForce } from './boids';
 import { createBirdModel } from './models';
-import { Threat, randomSpawn, faceVelocity } from './threat';
+import { Threat, randomSpawn, faceVelocity, disposeObject } from './threat';
 
 interface Bird extends Boid {
   leftWing: THREE.Object3D;
@@ -66,7 +66,17 @@ export class BirdFlock extends Threat {
     return this.birds.map((b) => b.mesh.position);
   }
 
+  // Shooting a bird kills one bird (no explosion: there is no warhead).
+  shootDown(): void {
+    const b = this.birds.shift();
+    if (!b) return;
+    this.mesh.remove(b.mesh);
+    disposeObject(b.mesh);
+    if (this.birds.length === 0) this.done = true;
+  }
+
   update(dt: number): void {
+    if (this.birds.length === 0) return;
     this.time += dt;
 
     // The flock's goal drifts slowly in big loops around its home point.
