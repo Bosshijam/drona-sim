@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DRONA-SIM — Counter-Drone Training Simulator</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Three.js draws the 3D world into this canvas -->
+    <canvas id="sim-canvas"></canvas>
+
+    <!-- Simple text overlay on top of the 3D view (the "HUD") -->
+    <div id="hud">
+      <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 1 · SCENE TEST</span></div>
+      <dl class="hud-readout">
+        <dt>CONTACT</dt><dd id="hud-contact">UAV-01</dd>
+        <dt>RANGE</dt><dd id="hud-range">—</dd>
+        <dt>ALTITUDE</dt><dd id="hud-alt">—</dd>
+        <dt>SPEED</dt><dd id="hud-speed">—</dd>
+      </dl>
+      <div class="hud-help">
+        Drag to look around · scroll to zoom · <kbd>R</kbd> reset drone run
+      </div>
+    </div>
+  </body>
+  <script type="module" src="/src/main.ts"></script>
+</html>
