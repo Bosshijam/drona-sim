@@ -1,5 +1,6 @@
 import { ThreatKind, SpawnOptions } from '../threats';
-import { Rng } from './random';
+import { Rng, deriveSeed } from './random';
+import { TimeOfDay, TIMES_OF_DAY } from '../world/sky';
 
 // One thing that appears during a scenario.
 export interface ScenarioEvent extends SpawnOptions {
@@ -12,6 +13,8 @@ export interface Scenario {
   name: string;
   description?: string;
   seed: number; // drives every random choice (paths, positions) so runs are repeatable
+  timeOfDay?: TimeOfDay; // 'dawn' | 'day' | 'dusk' | 'night' (default: day)
+  fog?: number; // 0 = clear (default) ... 1 = thickest
   events: ScenarioEvent[];
 }
 
@@ -33,6 +36,10 @@ export function parseScenario(data: unknown): Scenario {
   if (typeof s.name !== 'string' || !s.name) fail('"name" must be a text value');
   if (!isNum(s.seed) || !Number.isInteger(s.seed)) fail('"seed" must be a whole number');
   if (s.description !== undefined && typeof s.description !== 'string') fail('"description" must be text');
+  if (s.timeOfDay !== undefined && !TIMES_OF_DAY.includes(s.timeOfDay as TimeOfDay)) {
+    fail(`"timeOfDay" must be one of: ${TIMES_OF_DAY.join(', ')}`);
+  }
+  checkRange(s.fog, '"fog"', 0, 1);
   if (!Array.isArray(s.events) || s.events.length === 0) fail('"events" must be a non-empty list');
 
   (s.events as unknown[]).forEach((e, i) => {
@@ -74,10 +81,17 @@ export function generateScenario(seed: number): Scenario {
     events.push({ time: 0, type: 'bird', bearing: Math.round(rng.range(-50, 50)) });
   }
 
+  // Weather uses its own generator, so adding it did not change the events of old seeds.
+  const weather = new Rng(deriveSeed(seed, 9999));
+  const timeOfDay = weather.pick<TimeOfDay>(['day', 'day', 'day', 'dawn', 'dusk', 'night']);
+  const fog = weather.next() < 0.6 ? 0 : Math.round(weather.range(0.2, 0.8) * 10) / 10;
+
   return {
     name: `Random scenario #${seed}`,
     description: `${events.length} contacts over ~90 s, generated from seed ${seed}.`,
     seed,
+    timeOfDay,
+    fog,
     events: events.sort((a, b) => a.time - b.time),
   };
 }

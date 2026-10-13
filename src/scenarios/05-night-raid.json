@@ -1,0 +1,11 @@
+{
+  "name": "Lesson 5: Night raid",
+  "description": "Night time. The camera shows almost nothing, so you must work from radar and RF, then wait for targets to come close enough to see.",
+  "seed": 505,
+  "timeOfDay": "night",
+  "events": [
+    { "time": 0, "type": "bird", "bearing": 20 },
+    { "time": 5, "type": "quad", "bearing": -15 },
+    { "time": 25, "type": "fpv", "bearing": 10 }
+  ]
+}

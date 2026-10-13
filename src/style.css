@@ -343,3 +343,8 @@ kbd {
   font-size: 11px;
   color: #ffe14d;
 }
+
+.scn-cond {
+  margin-top: 2px;
+  color: #8dffbe;
+}

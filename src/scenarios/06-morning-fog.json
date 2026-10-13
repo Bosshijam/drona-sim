@@ -1,0 +1,12 @@
+{
+  "name": "Lesson 6: Morning fog",
+  "description": "Thick fog at dawn: you can only see about 400 m. A radio-silent loitering munition is circling somewhere out there.",
+  "seed": 606,
+  "timeOfDay": "dawn",
+  "fog": 0.75,
+  "events": [
+    { "time": 0, "type": "bird", "bearing": -25 },
+    { "time": 0, "type": "loiter", "bearing": 35 },
+    { "time": 15, "type": "quad", "bearing": 0 }
+  ]
+}

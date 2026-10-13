@@ -2,7 +2,8 @@ import * as THREE from 'three';
 // OrbitControls also ships inside the three package (no new library).
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createTerrain, terrainHeight } from './world/terrain';
-import { addSkyAndLights } from './world/sky';
+import { createVegetation } from './world/vegetation';
+import { Environment } from './world/sky';
 import { createDefencePost, updateDefencePost } from './world/defencePost';
 import { Explosion } from './world/explosion';
 import { Tracer } from './world/tracer';
@@ -28,13 +29,17 @@ const isTyping = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e
 // ---------- 1. Renderer: draws the 3D world into the <canvas> ----------
 const view = document.getElementById('view')!; // the left part of the screen
 const canvas = document.getElementById('sim-canvas') as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  // Debug only: keep the last frame so screenshot tools can capture it.
+  preserveDrawingBuffer: new URLSearchParams(window.location.search).has('debug'),
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(view.clientWidth, view.clientHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.6;
 
 // ---------- 2. Scene and camera ----------
 const scene = new THREE.Scene();
@@ -52,8 +57,9 @@ controls.maxDistance = 400;
 controls.update();
 
 // ---------- 3. World objects ----------
-addSkyAndLights(scene);
+const environment = new Environment(scene, renderer); // sky, sun, fog
 scene.add(createTerrain());
+scene.add(createVegetation());
 
 const post = createDefencePost();
 scene.add(post);
@@ -170,7 +176,24 @@ const scenarioPanel = new ScenarioPanel(document.getElementById('scenario')!, st
 function startScenario(scenario: Scenario): void {
   clearWorld();
   classifyPanel.select(null);
+  environment.apply(scenario.timeOfDay ?? 'day', scenario.fog ?? 0);
   runner.start(scenario);
+}
+
+// Debug: ?debug&scenario=5 starts the 5th scenario in the list straight away.
+const autoStart = Number(new URLSearchParams(window.location.search).get('scenario'));
+if (DEBUG && autoStart) scenarioPanel.startByNumber(autoStart);
+
+// Debug: ?debug&capture copies the first 3D frame into a plain image,
+// because headless screenshot tools cannot capture WebGL directly.
+const CAPTURE = DEBUG && new URLSearchParams(window.location.search).has('capture');
+let captureFrames = 0;
+function captureFrame(): void {
+  if (++captureFrames !== 1) return;
+  const img = document.createElement('img');
+  img.src = canvas.toDataURL();
+  img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+  canvas.after(img);
 }
 
 // ---------- 9. Main loop: runs ~60 times per second ----------
@@ -204,6 +227,7 @@ function animate(): void {
   scenarioPanel.update(dt, runner, threats.length);
 
   renderer.render(scene, camera);
+  if (CAPTURE) captureFrame();
   requestAnimationFrame(animate);
 }
 animate();

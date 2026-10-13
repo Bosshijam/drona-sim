@@ -61,11 +61,25 @@ export class ScenarioPanel {
     this.seedInput.disabled = !isRandom; // file scenarios use their own seed
     const s = this.chosen();
     if (!isRandom) this.seedInput.value = String(s.seed);
-    this.desc.textContent = s.description ?? '';
+    const fog = s.fog ?? 0;
+    const conditions = `${(s.timeOfDay ?? 'day').toUpperCase()} · ${fog === 0 ? 'clear' : `fog ${fog}`}`;
+    this.desc.innerHTML = '';
+    const cond = document.createElement('div');
+    cond.className = 'scn-cond';
+    cond.textContent = `Conditions: ${conditions}`;
+    this.desc.append(s.description ?? '', cond);
   }
 
   private start(): void {
     this.onStart(this.chosen());
+  }
+
+  // Choose a scenario by its position in the list (1 = first) and start it.
+  startByNumber(n: number): void {
+    if (n < 1 || n > this.select.options.length) return;
+    this.select.selectedIndex = n - 1;
+    this.showChoice();
+    this.start();
   }
 
   // Read a scenario JSON file picked by the user, check it, and add it to the list.

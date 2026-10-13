@@ -21,6 +21,12 @@ export function terrainHeight(x: number, z: number): number {
   return (hills + ridge) * flatten;
 }
 
+// A repeatable "random" number from 0 to 1 for a map position (same input = same output).
+export function hash2(x: number, z: number): number {
+  const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
 export function createTerrain(): THREE.Mesh {
   const segments = 200;
   const geometry = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, segments, segments);
@@ -38,6 +44,10 @@ export function createTerrain(): THREE.Mesh {
     const y = terrainHeight(x, z);
     pos.setY(i, y);
     c.copy(low).lerp(high, THREE.MathUtils.clamp((y + 10) / 60, 0, 1));
+    // Break up the flat colour: large darker/lighter patches plus small random speckle.
+    const patches = Math.sin(x * 0.013 + 2.1) * Math.sin(z * 0.017 - 1.3) * 0.12;
+    const speckle = (hash2(x, z) - 0.5) * 0.1;
+    c.multiplyScalar(1 + patches + speckle);
     colors.push(c.r, c.g, c.b);
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
