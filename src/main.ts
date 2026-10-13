@@ -7,6 +7,10 @@ import { createDefencePost, updateDefencePost } from './world/defencePost';
 import { Explosion } from './world/explosion';
 import { RadarScope } from './console/radar';
 import { RfDetector } from './console/rfDetector';
+import { setupViewPicking } from './console/picker';
+import { TargetMarker } from './console/targetMarker';
+import { ClassifyPanel } from './console/classifyPanel';
+import { rangeFromPost } from './console/util';
 import { Threat, ThreatContext, ThreatKind, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
 
 // ---------- 1. Renderer: draws the 3D world into the <canvas> ----------
@@ -85,18 +89,19 @@ function updateHud(dt: number): void {
   hudTimer = 0;
 
   if (threats.length === 0) {
-    hudContacts.innerHTML = '<tr><td colspan="6" class="hud-empty">No contacts. Press 1-5 to spawn.</td></tr>';
+    hudContacts.innerHTML = '<tr><td colspan="5" class="hud-empty">No contacts. Press 1-5 to spawn.</td></tr>';
     return;
   }
+  // The true type is hidden: the trainee only sees what they classified it as.
   hudContacts.innerHTML = threats
     .map((t) => {
       const p = t.position;
-      const range = p.distanceTo(camera.position);
       const alt = p.y - terrainHeight(p.x, p.z); // height above the ground below it
       const kmh = t.velocity.length() * 3.6;
-      const type = THREAT_LABELS[t.kind] + (t.count > 1 ? ` ×${t.count}` : '');
-      return `<tr><td>${t.id}</td><td>${type}</td><td>${t.phase}</td>`
-        + `<td>${range.toFixed(0)} m</td><td>${alt.toFixed(0)} m</td><td>${kmh.toFixed(0)} km/h</td></tr>`;
+      const cls = t.classifiedAs ? THREAT_LABELS[t.classifiedAs] : 'UNKNOWN';
+      const rowClass = t === classifyPanel.selected ? ' class="selected"' : '';
+      return `<tr${rowClass}><td>${t.id}</td><td>${cls}</td>`
+        + `<td>${rangeFromPost(p).toFixed(0)} m</td><td>${alt.toFixed(0)} m</td><td>${kmh.toFixed(0)} km/h</td></tr>`;
     })
     .join('');
 }
@@ -115,7 +120,21 @@ const rf = new RfDetector(
   document.getElementById('rf-list')!,
 );
 
-// ---------- 7. Main loop: runs ~60 times per second ----------
+// ---------- 7. Selecting and classifying targets ----------
+const classifyPanel = new ClassifyPanel(document.getElementById('classify')!);
+const marker = new TargetMarker(view);
+
+// Click in the camera view, or on a radar dot, to select a target.
+setupViewPicking(view, camera, () => threats, (t) => classifyPanel.select(t));
+const radarCanvas = document.getElementById('radar')!;
+radarCanvas.addEventListener('click', (e) => classifyPanel.select(radar.pick(e.clientX, e.clientY)));
+
+// Esc = deselect.
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') classifyPanel.select(null);
+});
+
+// ---------- 8. Main loop: runs ~60 times per second ----------
 const clock = new THREE.Clock();
 function animate(): void {
   // dt = seconds since last frame. Capped so a paused tab doesn't make things jump.
@@ -136,9 +155,11 @@ function animate(): void {
 
   updateDefencePost(post, dt);
   controls.update();
-  updateHud(dt);
   rf.update(dt, threats);
-  radar.update(dt, threats, camera, rf.bearings);
+  radar.update(dt, threats, camera, rf.bearings, classifyPanel.selected);
+  marker.update(classifyPanel.selected, camera);
+  classifyPanel.update(dt, !marker.onScreen);
+  updateHud(dt);
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);

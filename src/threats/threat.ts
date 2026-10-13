@@ -41,6 +41,7 @@ export abstract class Threat {
   readonly velocity = new THREE.Vector3(); // metres per second
   phase = 'INBOUND'; // what it is doing right now (shown on the HUD)
   done = false; // set to true when it should be removed from the world
+  classifiedAs: ThreatKind | null = null; // what the trainee says it is (null = not yet)
 
   // Where the threat is. Groups (swarm, birds) override this with their centre point.
   get position(): THREE.Vector3 {

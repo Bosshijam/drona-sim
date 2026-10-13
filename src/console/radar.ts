@@ -11,6 +11,7 @@ interface Blip {
   x: number;
   z: number;
   age: number; // seconds since the sweep painted it
+  threat: Threat; // which contact this blip belongs to (used for clicking)
 }
 
 // 2D radar scope (PPI = "plan position indicator").
@@ -21,11 +22,17 @@ export class RadarScope {
   private sweep = 0; // current sweep angle (radians, clockwise from straight ahead)
   private blips: Blip[] = [];
   private camDir = new THREE.Vector3();
+  // Scope geometry from the last draw, needed to turn a mouse click into a blip.
+  private cx = 0;
+  private cy = 0;
+  private scale = 1;
 
   constructor(private canvas: HTMLCanvasElement) {}
 
   // rfBearings: directions (radians) the RF detector hears signals from; drawn as orange lines.
-  update(dt: number, threats: Threat[], camera: THREE.PerspectiveCamera, rfBearings: number[]): void {
+  update(
+    dt: number, threats: Threat[], camera: THREE.PerspectiveCamera, rfBearings: number[], selected: Threat | null,
+  ): void {
     const prev = this.sweep;
     this.sweep = (this.sweep + (dt / SWEEP_PERIOD) * TAU) % TAU;
 
@@ -37,19 +44,41 @@ export class RadarScope {
     for (const threat of threats) {
       for (const p of threat.radarReturns()) {
         if (Math.hypot(p.x, p.z) > MAX_RANGE) continue;
-        if (sweptOver(bearingOf(p), prev, this.sweep)) this.blips.push({ x: p.x, z: p.z, age: 0 });
+        if (sweptOver(bearingOf(p), prev, this.sweep)) this.blips.push({ x: p.x, z: p.z, age: 0, threat });
       }
     }
 
-    this.draw(camera, rfBearings);
+    this.draw(camera, rfBearings, selected);
   }
 
-  private draw(camera: THREE.PerspectiveCamera, rfBearings: number[]): void {
+  // Which contact did the trainee click on? Uses the dots on screen (not the true
+  // positions), so you can only pick what the radar has actually shown you.
+  pick(clientX: number, clientY: number): Threat | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best: Threat | null = null;
+    let bestDist = 12; // pixels
+    for (const b of this.blips) {
+      if (b.threat.done) continue;
+      const d = Math.hypot(this.cx + b.x * this.scale - x, this.cy + b.z * this.scale - y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = b.threat;
+      }
+    }
+    return best;
+  }
+
+  private draw(camera: THREE.PerspectiveCamera, rfBearings: number[], selected: Threat | null): void {
     const { ctx, w, h } = fitCanvas(this.canvas);
     const cx = w / 2;
     const cy = h / 2;
     const R = Math.min(w, h) / 2 - 18; // scope radius in pixels
     const scale = R / MAX_RANGE; // pixels per metre
+    this.cx = cx;
+    this.cy = cy;
+    this.scale = scale;
     // Canvas angles start at "3 o'clock"; our bearings start at "12 o'clock".
     const toCanvasAngle = (bearing: number) => bearing - Math.PI / 2;
 
@@ -140,6 +169,20 @@ export class RadarScope {
       ctx.beginPath();
       ctx.arc(cx + b.x * scale, cy + b.z * scale, 1.5 + 1.5 * fade, 0, TAU);
       ctx.fill();
+    }
+
+    // Selection ring around the selected contact's dots from the latest sweep.
+    const recent = selected ? this.blips.filter((b) => b.threat === selected && b.age < SWEEP_PERIOD) : [];
+    if (recent.length > 0) {
+      const mx = recent.reduce((s, b) => s + b.x, 0) / recent.length;
+      const mz = recent.reduce((s, b) => s + b.z, 0) / recent.length;
+      const spread = Math.max(...recent.map((b) => Math.hypot(b.x - mx, b.z - mz))) * scale;
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx + mx * scale, cy + mz * scale, spread + 7, 0, TAU);
+      ctx.stroke();
+      ctx.lineWidth = 1;
     }
 
     // The defence post in the centre.

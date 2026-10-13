@@ -17,14 +17,15 @@
           <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 3 · OPERATOR CONSOLE</span></div>
           <table class="hud-contacts">
             <thead>
-              <tr><th>ID</th><th>TYPE</th><th>STATUS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
+              <tr><th>ID</th><th>CLASS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
             </thead>
             <tbody id="hud-contacts"></tbody>
           </table>
           <div class="hud-help">
             Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
             <kbd>5</kbd> Birds · <kbd>C</kbd> clear all<br />
-            Drag to look around · scroll to zoom
+            Click a target or radar dot to select · <kbd>Esc</kbd> deselect<br />
+          Drag to look around · scroll to zoom
           </div>
         </div>
       </main>
@@ -38,6 +39,16 @@
             <span><i class="dot"></i>radar contact</span>
             <span><i class="line"></i>RF direction</span>
             <span><i class="cone"></i>camera view</span>
+          </div>
+        </section>
+        <section class="panel" id="classify">
+          <h2>TARGET</h2>
+          <div class="tgt-none">Click a target in the camera view or a dot on the radar.</div>
+          <div class="tgt-info" hidden>
+            <dl class="tgt-readout"></dl>
+            <div class="class-label">Classify as:</div>
+            <div class="class-buttons"></div>
+            <div class="tgt-feedback"></div>
           </div>
         </section>
         <section class="panel">

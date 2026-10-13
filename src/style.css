@@ -178,3 +178,92 @@ kbd {
 }
 
 .rf-empty { opacity: 0.55; }
+
+/* ---- Selected target (camera view) ---- */
+.target-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  /* corner brackets drawn with four small gradients */
+  --c: #ffe14d;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 8px 2px,
+    linear-gradient(var(--c), var(--c)) top left / 2px 8px,
+    linear-gradient(var(--c), var(--c)) top right / 8px 2px,
+    linear-gradient(var(--c), var(--c)) top right / 2px 8px,
+    linear-gradient(var(--c), var(--c)) bottom left / 8px 2px,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px 8px,
+    linear-gradient(var(--c), var(--c)) bottom right / 8px 2px,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px 8px;
+  background-repeat: no-repeat;
+}
+
+.target-marker.classified { --c: #ff8a3d; }
+
+.target-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--c);
+  text-shadow: 0 0 4px #000;
+}
+
+.hud-contacts tr.selected td { color: #ffe14d; }
+
+#radar { cursor: crosshair; }
+
+/* ---- Target / classify panel ---- */
+.tgt-none { opacity: 0.6; }
+
+.tgt-readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tgt-readout dt { opacity: 0.6; }
+.tgt-readout dd { margin: 0; }
+
+.class-label {
+  margin-bottom: 4px;
+  opacity: 0.6;
+}
+
+.class-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.class-buttons button {
+  padding: 5px 4px;
+  border: 1px solid rgba(120, 255, 180, 0.35);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.class-buttons button:hover { background: rgba(120, 255, 180, 0.12); }
+
+.class-buttons button.active {
+  background: #8dffbe;
+  color: #04120b;
+}
+
+.tgt-feedback {
+  min-height: 1.4em;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.tgt-feedback.right { color: #8dffbe; }
+.tgt-feedback.wrong { color: #ff7a6b; }

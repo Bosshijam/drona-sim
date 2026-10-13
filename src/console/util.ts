@@ -29,6 +29,11 @@ export function formatBearing(radians: number): string {
   return String(deg).padStart(3, '0');
 }
 
+// Straight-line distance from the defence post (at the origin) to a point, in metres.
+export function rangeFromPost(p: THREE.Vector3): number {
+  return p.length();
+}
+
 // Random number with a bell-curve spread (mean 0, standard deviation 1).
 // Used for realistic sensor noise.
 export function randomNormal(): number {
