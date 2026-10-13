@@ -180,6 +180,14 @@ function startScenario(scenario: Scenario): void {
   runner.start(scenario);
 }
 
+// Debug: &cam=x,y,z,lookX,lookY,lookZ places the camera (handy for screenshots).
+const camParam = new URLSearchParams(window.location.search).get('cam')?.split(',').map(Number);
+if (DEBUG && camParam?.length === 6 && camParam.every(Number.isFinite)) {
+  camera.position.set(camParam[0], camParam[1], camParam[2]);
+  controls.target.set(camParam[3], camParam[4], camParam[5]);
+  controls.update();
+}
+
 // Debug: ?debug&scenario=5 starts the 5th scenario in the list straight away.
 const autoStart = Number(new URLSearchParams(window.location.search).get('scenario'));
 if (DEBUG && autoStart) scenarioPanel.startByNumber(autoStart);

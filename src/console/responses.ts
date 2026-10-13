@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Threat, ThreatContext, ResponseKind } from '../threats';
 import { Tracer } from '../world/tracer';
 
-export const GUN_POSITION = new THREE.Vector3(0, 3, -8); // at the front sandbags
+export const GUN_POSITION = new THREE.Vector3(0, 1.25, -17.1); // muzzle of the machine gun in the front nest
 export const MAX_GUN_RANGE = 800; // metres
 const RELOAD_TIME = 1; // seconds between bursts
 
