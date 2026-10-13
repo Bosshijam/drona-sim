@@ -30,6 +30,9 @@ export class LoiteringMunition extends Threat {
     this.phase = 'TRANSIT';
   }
 
+  // No rfEmitters(): it flies itself using GPS waypoints, so it is radio-silent.
+  // Lesson for the trainee: "no RF signal" does NOT mean "it's a bird".
+
   update(dt: number, ctx: ThreatContext): void {
     this.propeller.rotation.z += dt * 80;
     const p = this.position;

@@ -3,7 +3,7 @@ import { terrainHeight } from '../world/terrain';
 import { Boid, FlockRules, flockForce } from './boids';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject,
+  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, orientMultirotor, belowGround, disposeObject,
 } from './threat';
 
 interface Member extends Boid {
@@ -61,6 +61,16 @@ export class Swarm extends Threat {
 
   get count(): number {
     return this.members.length;
+  }
+
+  radarReturns(): THREE.Vector3[] {
+    return this.members.map((m) => m.mesh.position);
+  }
+
+  // Members talk to each other on a 2.4 GHz mesh network.
+  // More drones = more transmitters = stronger combined signal (+10·log10(n) dB).
+  rfEmitters(): RfEmitter[] {
+    return [{ band: 2400, link: 'MESH', powerDbm: 17 + 10 * Math.log10(this.members.length) }];
   }
 
   update(dt: number, ctx: ThreatContext): void {

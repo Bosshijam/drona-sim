@@ -61,6 +61,11 @@ export class BirdFlock extends Threat {
     return this.birds.length;
   }
 
+  // Radar sees every bird. Birds transmit no radio, so no rfEmitters().
+  radarReturns(): THREE.Vector3[] {
+    return this.birds.map((b) => b.mesh.position);
+  }
+
   update(dt: number): void {
     this.time += dt;
 

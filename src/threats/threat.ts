@@ -15,6 +15,16 @@ export const THREAT_LABELS: Record<ThreatKind, string> = {
 // The spot inside the defence post that attackers aim for.
 export const STRIKE_POINT = new THREE.Vector3(0, 1.5, 0);
 
+// Radio bands (MHz) that drone control and video links commonly use.
+export type RfBand = 433 | 915 | 2400 | 5800;
+
+// One radio transmitter on a threat (e.g. its remote-control link).
+export interface RfEmitter {
+  band: RfBand;
+  link: 'CONTROL' | 'VIDEO' | 'MESH';
+  powerDbm: number; // transmit power (20 dBm = 100 mW)
+}
+
 // Things a threat may need from the outside world while it updates.
 export interface ThreatContext {
   scene: THREE.Scene;
@@ -40,6 +50,16 @@ export abstract class Threat {
   // How many objects this contact is (1 for single drones, more for swarm/birds).
   get count(): number {
     return 1;
+  }
+
+  // Points the radar can see. Groups (swarm, birds) return one point per member.
+  radarReturns(): THREE.Vector3[] {
+    return [this.position];
+  }
+
+  // Radio signals this threat is transmitting right now (none by default).
+  rfEmitters(): RfEmitter[] {
+    return [];
   }
 
   // Move one step forward in time. dt = seconds since the last frame.

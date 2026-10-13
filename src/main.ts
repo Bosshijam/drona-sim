@@ -5,13 +5,16 @@ import { createTerrain, terrainHeight } from './world/terrain';
 import { addSkyAndLights } from './world/sky';
 import { createDefencePost, updateDefencePost } from './world/defencePost';
 import { Explosion } from './world/explosion';
+import { RadarScope } from './console/radar';
+import { RfDetector } from './console/rfDetector';
 import { Threat, ThreatContext, ThreatKind, THREAT_LABELS, SPAWN_KEYS, spawnThreat } from './threats';
 
 // ---------- 1. Renderer: draws the 3D world into the <canvas> ----------
+const view = document.getElementById('view')!; // the left part of the screen
 const canvas = document.getElementById('sim-canvas') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(view.clientWidth, view.clientHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -21,7 +24,7 @@ renderer.toneMappingExposure = 0.6;
 const scene = new THREE.Scene();
 
 // Camera = the soldier's eye, standing at the back of the defence post looking out (-Z).
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 20000);
+const camera = new THREE.PerspectiveCamera(60, view.clientWidth / view.clientHeight, 0.5, 20000);
 camera.position.set(0, 4, 14);
 
 // Mouse controls: drag to look around, scroll to zoom.
@@ -98,14 +101,21 @@ function updateHud(dt: number): void {
     .join('');
 }
 
-// Keep the picture correct when the browser window is resized.
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// Keep the picture correct when the camera view changes size (window resized).
+new ResizeObserver(() => {
+  camera.aspect = view.clientWidth / view.clientHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(view.clientWidth, view.clientHeight, false);
+}).observe(view);
 
-// ---------- 6. Main loop: runs ~60 times per second ----------
+// ---------- 6. Operator console sensors ----------
+const radar = new RadarScope(document.getElementById('radar') as HTMLCanvasElement);
+const rf = new RfDetector(
+  document.getElementById('rf-spectrum') as HTMLCanvasElement,
+  document.getElementById('rf-list')!,
+);
+
+// ---------- 7. Main loop: runs ~60 times per second ----------
 const clock = new THREE.Clock();
 function animate(): void {
   // dt = seconds since last frame. Capped so a paused tab doesn't make things jump.
@@ -127,6 +137,8 @@ function animate(): void {
   updateDefencePost(post, dt);
   controls.update();
   updateHud(dt);
+  rf.update(dt, threats);
+  radar.update(dt, threats, camera, rf.bearings);
 
   renderer.render(scene, camera);
   requestAnimationFrame(animate);

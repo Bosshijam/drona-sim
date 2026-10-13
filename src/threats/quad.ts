@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, randomSpawn, steer, orientMultirotor, belowGround, disposeObject,
+  Threat, ThreatContext, RfEmitter, randomSpawn, steer, orientMultirotor, belowGround, disposeObject,
 } from './threat';
 
 const HOVER_TIME_BEFORE_DROP = 4; // seconds
@@ -38,6 +38,14 @@ export class PayloadQuad extends Threat {
 
     this.mesh.position.copy(randomSpawn(800, 60));
     this.phase = 'APPROACH';
+  }
+
+  // Typical commercial drone: 2.4 GHz remote control + 5.8 GHz video downlink.
+  rfEmitters(): RfEmitter[] {
+    return [
+      { band: 2400, link: 'CONTROL', powerDbm: 20 },
+      { band: 5800, link: 'VIDEO', powerDbm: 23 },
+    ];
   }
 
   update(dt: number, ctx: ThreatContext): void {

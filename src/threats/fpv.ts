@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { terrainHeight } from '../world/terrain';
 import { createMultirotorModel, spinRotors } from './models';
 import {
-  Threat, ThreatContext, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround,
+  Threat, ThreatContext, RfEmitter, STRIKE_POINT, randomSpawn, steer, orientMultirotor, belowGround,
 } from './threat';
 
 // FPV kamikaze: small, very fast racing drone carrying a warhead.
@@ -30,6 +30,14 @@ export class FpvDrone extends Threat {
     this.mesh.position.copy(randomSpawn(900, 20));
     this.velocity.subVectors(STRIKE_POINT, this.position).setY(0).setLength(this.speed);
     this.phase = 'LOW APPROACH';
+  }
+
+  // Long-range 915 MHz control link + strong 5.8 GHz analog video for the pilot's goggles.
+  rfEmitters(): RfEmitter[] {
+    return [
+      { band: 915, link: 'CONTROL', powerDbm: 20 },
+      { band: 5800, link: 'VIDEO', powerDbm: 27 },
+    ];
   }
 
   update(dt: number, ctx: ThreatContext): void {

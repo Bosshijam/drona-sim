@@ -7,23 +7,45 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- Three.js draws the 3D world into this canvas -->
-    <canvas id="sim-canvas"></canvas>
+    <div id="app">
+      <!-- Left: camera view. Three.js draws the 3D world into this canvas -->
+      <main id="view">
+        <canvas id="sim-canvas"></canvas>
 
-    <!-- Simple text overlay on top of the 3D view (the "HUD") -->
-    <div id="hud">
-      <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 2 · THREAT TYPES</span></div>
-      <table class="hud-contacts">
-        <thead>
-          <tr><th>ID</th><th>TYPE</th><th>STATUS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
-        </thead>
-        <tbody id="hud-contacts"></tbody>
-      </table>
-      <div class="hud-help">
-        Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
-        <kbd>5</kbd> Birds · <kbd>C</kbd> clear all<br />
-        Drag to look around · scroll to zoom
-      </div>
+        <!-- Simple text overlay on top of the 3D view (the "HUD") -->
+        <div id="hud">
+          <div class="hud-title">DRONA-SIM <span class="hud-tag">FEATURE 3 · OPERATOR CONSOLE</span></div>
+          <table class="hud-contacts">
+            <thead>
+              <tr><th>ID</th><th>TYPE</th><th>STATUS</th><th>RANGE</th><th>ALT</th><th>SPEED</th></tr>
+            </thead>
+            <tbody id="hud-contacts"></tbody>
+          </table>
+          <div class="hud-help">
+            Spawn: <kbd>1</kbd> FPV · <kbd>2</kbd> Loitering · <kbd>3</kbd> Quadcopter · <kbd>4</kbd> Swarm ·
+            <kbd>5</kbd> Birds · <kbd>C</kbd> clear all<br />
+            Drag to look around · scroll to zoom
+          </div>
+        </div>
+      </main>
+
+      <!-- Right: operator console with the sensor panels -->
+      <aside id="console">
+        <section class="panel">
+          <h2>RADAR <span class="panel-note">1.5 km · sweep 2.5 s</span></h2>
+          <canvas id="radar"></canvas>
+          <div class="legend">
+            <span><i class="dot"></i>radar contact</span>
+            <span><i class="line"></i>RF direction</span>
+            <span><i class="cone"></i>camera view</span>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>RF DETECTOR <span class="panel-note">threshold −95 dBm</span></h2>
+          <canvas id="rf-spectrum"></canvas>
+          <div id="rf-list"></div>
+        </section>
+      </aside>
     </div>
   </body>
   <script type="module" src="/src/main.ts"></script>
