@@ -152,7 +152,7 @@ export const camoNetTexture = () => cached('camonet', () => paint(256, 256, 6, (
 
 // Olive canvas for the tent.
 export const canvasClothTexture = () => cached('canvas', () => paint(128, 128, 7, (ctx, w, h, rng) => {
-  ctx.fillStyle = '#56603d';
+  ctx.fillStyle = '#6a7449';
   ctx.fillRect(0, 0, w, h);
   blotches(ctx, w, h, rng, 8, 'rgba(35, 40, 22, 0.35)');
   grain(ctx, w, h, rng, 18);
@@ -201,4 +201,33 @@ export const radarPanelTexture = () => cached('radarpanel', () => paint(128, 64,
   ctx.strokeStyle = '#7d8178';
   ctx.lineWidth = 3;
   ctx.strokeRect(1, 1, w - 2, h - 2);
+}));
+
+// Three-colour disruptive camouflage paint for military vehicles.
+export const camoPaintTexture = () => cached('camopaint', () => paint(256, 256, 11, (ctx, w, h, rng) => {
+  ctx.fillStyle = '#6a7449';
+  ctx.fillRect(0, 0, w, h);
+  // Large irregular patches: drawn 3x (shifted) so the pattern repeats without seams.
+  const patch = (color: string, count: number) => {
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const cx = rng.range(0, w);
+      const cy = rng.range(0, h);
+      const r = rng.range(14, 38);
+      const points = Array.from({ length: 9 }, (_, k) => {
+        const a = (k / 9) * Math.PI * 2;
+        const rr = r * rng.range(0.55, 1.25);
+        return [Math.cos(a) * rr * 1.5, Math.sin(a) * rr] as const;
+      });
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
+        ctx.beginPath();
+        points.forEach(([px, py], k) => (k ? ctx.lineTo : ctx.moveTo).call(ctx, cx + ox + px, cy + oy + py));
+        ctx.fill();
+      }
+    }
+  };
+  patch('#8a8258', 14); // sand
+  patch('#3a4229', 12); // dark green
+  blotches(ctx, w, h, rng, 30, 'rgba(70, 60, 40, 0.18)'); // dust and dirt
+  grain(ctx, w, h, rng, 14);
 }));

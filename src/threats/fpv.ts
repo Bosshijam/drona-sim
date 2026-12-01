@@ -11,6 +11,7 @@ export class FpvDrone extends Threat {
   readonly kind = 'fpv' as const;
   private rotors: THREE.Object3D[];
   private speed = 38; // m/s (~137 km/h)
+  hitRadius = 0.6;
   private desired = new THREE.Vector3();
 
   constructor(opts: SpawnOptions = {}) {

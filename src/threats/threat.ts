@@ -17,7 +17,7 @@ export const THREAT_LABELS: Record<ThreatKind, string> = {
 export const STRIKE_POINT = new THREE.Vector3(0, 1.5, 0);
 
 // What the trainee chose to do about a target.
-export type ResponseKind = 'monitor' | 'jam' | 'shoot';
+export type ResponseKind = 'monitor' | 'jam' | 'shoot' | 'missile';
 
 // Radio bands (MHz) that drone control and video links commonly use.
 export type RfBand = 433 | 915 | 2400 | 5800;
@@ -32,7 +32,7 @@ export interface RfEmitter {
 // Things a threat may need from the outside world while it updates.
 export interface ThreatContext {
   scene: THREE.Scene;
-  explode(at: THREE.Vector3): void;
+  explode(at: THREE.Vector3, size?: number): void; // size: 1 = normal, bigger for missile warheads
 }
 
 // Optional settings when creating a threat (scenario files can set these).
@@ -59,6 +59,8 @@ export abstract class Threat {
   done = false; // set to true when it should be removed from the world
   classifiedAs: ThreatKind | null = null; // what the trainee says it is (null = not yet)
   response: ResponseKind | null = null; // the trainee's last chosen response
+  hitRadius = 0.5; // metres: how close a bullet must pass to hit (one member, for groups)
+  protected hitPoints = 1; // bullet hits needed to bring it down
 
   // Where the threat is. Groups (swarm, birds) override this with their centre point.
   get position(): THREE.Vector3 {
@@ -91,6 +93,12 @@ export abstract class Threat {
     ctx.explode(this.position.clone());
     this.phase = 'DESTROYED';
     this.done = true;
+  }
+
+  // A rifle bullet hit it. `member` is which of radarReturns() was hit (for swarm/birds).
+  takeHit(_member: number, ctx: ThreatContext): void {
+    this.hitPoints--;
+    if (this.hitPoints <= 0) this.shootDown(ctx);
   }
 
   // Move one step forward in time. dt = seconds since the last frame.

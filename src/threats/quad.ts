@@ -14,6 +14,8 @@ export class PayloadQuad extends Threat {
   readonly kind = 'quad' as const;
   private rotors: THREE.Object3D[];
   private speed = 14; // m/s (~50 km/h)
+  hitRadius = 0.9;
+  protected hitPoints = 2; // bigger and sturdier: takes two hits
   private hoverPoint = new THREE.Vector3(
     randFloat(-6, 6), 25, randFloat(-14, -6),
   );

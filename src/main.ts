@@ -4,9 +4,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createTerrain, terrainHeight } from './world/terrain';
 import { createVegetation } from './world/vegetation';
 import { Environment } from './world/sky';
+import { Soldier } from './soldier/soldier';
 import { createDefencePost, updateDefencePost } from './world/defencePost';
+import { createS400Battery, updateS400, resetS400Missiles } from './world/s400';
 import { Explosion } from './world/explosion';
 import { Tracer } from './world/tracer';
+import { Missile } from './world/missile';
 import { RadarScope } from './console/radar';
 import { RfDetector } from './console/rfDetector';
 import { setupViewPicking } from './console/picker';
@@ -56,23 +59,29 @@ controls.maxPolarAngle = Math.PI * 0.49; // don't let the camera go under the gr
 controls.maxDistance = 400;
 controls.update();
 
+// Soldier first-person mode (press V). Shares the camera with the operator view.
+const soldier = new Soldier(camera, controls, view, scene, isTyping, renderer);
+renderer.autoClear = false; // we clear by hand, so the rifle can be drawn on top of the world
+
 // ---------- 3. World objects ----------
 const environment = new Environment(scene, renderer); // sky, sun, fog
 scene.add(createTerrain());
 scene.add(createVegetation());
 
 const post = createDefencePost();
+const s400 = createS400Battery();
+scene.add(s400);
 scene.add(post);
 
 // ---------- 4. Threats and effects (explosions, tracers) ----------
 let threats: Threat[] = [];
-let effects: (Explosion | Tracer)[] = [];
+let effects: (Explosion | Tracer | Missile)[] = [];
 
 // What threats are allowed to do to the world.
 const ctx: ThreatContext = {
   scene,
-  explode(at) {
-    const boom = new Explosion(at);
+  explode(at, size) {
+    const boom = new Explosion(at, size);
     scene.add(boom.mesh);
     effects.push(boom);
   },
@@ -136,6 +145,8 @@ function updateHud(dt: number): void {
 new ResizeObserver(() => {
   camera.aspect = view.clientWidth / view.clientHeight;
   camera.updateProjectionMatrix();
+  soldier.rifle.camera.aspect = camera.aspect;
+  soldier.rifle.camera.updateProjectionMatrix();
   renderer.setSize(view.clientWidth, view.clientHeight, false);
 }).observe(view);
 
@@ -147,19 +158,22 @@ const rf = new RfDetector(
 );
 
 // ---------- 7. Selecting and classifying targets ----------
-const responses = new ResponseSystem(ctx, (tracer) => {
-  scene.add(tracer.mesh);
-  effects.push(tracer);
-});
+const responses = new ResponseSystem(ctx, (fx) => {
+  scene.add(fx.mesh);
+  effects.push(fx);
+}, s400, () => threats);
 const classifyPanel = new ClassifyPanel(document.getElementById('classify')!, responses);
 const marker = new TargetMarker(view);
 
 // Click in the camera view, or on a radar dot, to select a target.
-setupViewPicking(view, camera, () => threats, (t) => classifyPanel.select(t));
+// (In soldier mode, clicks fire the rifle instead.)
+setupViewPicking(view, camera, () => threats, (t) => {
+  if (!soldier.active) classifyPanel.select(t);
+});
 const radarCanvas = document.getElementById('radar')!;
 radarCanvas.addEventListener('click', (e) => classifyPanel.select(radar.pick(e.clientX, e.clientY)));
 
-// Esc = deselect. M / J / F = monitor / jam / fire at the selected target.
+// Esc = deselect. M / J / F / L = monitor / jam / fire / launch S-400 at the selected target.
 window.addEventListener('keydown', (e) => {
   if (isTyping(e)) return;
   const key = e.key.toLowerCase();
@@ -167,6 +181,7 @@ window.addEventListener('keydown', (e) => {
   if (key === 'm') classifyPanel.respond('monitor');
   if (key === 'j') classifyPanel.respond('jam');
   if (key === 'f') classifyPanel.respond('shoot');
+  if (key === 'l') classifyPanel.respond('missile');
 });
 
 // ---------- 8. Scenarios ----------
@@ -175,6 +190,8 @@ const scenarioPanel = new ScenarioPanel(document.getElementById('scenario')!, st
 
 function startScenario(scenario: Scenario): void {
   clearWorld();
+  soldier.reset();
+  resetS400Missiles(s400);
   classifyPanel.select(null);
   environment.apply(scenario.timeOfDay ?? 'day', scenario.fog ?? 0);
   runner.start(scenario);
@@ -186,6 +203,13 @@ if (DEBUG && camParam?.length === 6 && camParam.every(Number.isFinite)) {
   camera.position.set(camParam[0], camParam[1], camParam[2]);
   controls.target.set(camParam[3], camParam[4], camParam[5]);
   controls.update();
+}
+
+// Debug: &soldier starts in soldier view, &ads also aims down the sights.
+if (DEBUG && new URLSearchParams(window.location.search).has('soldier')) {
+  soldier.toggle();
+  soldier.rifle.aiming = new URLSearchParams(window.location.search).has('ads');
+  soldier.rifle.snapAim();
 }
 
 // Debug: ?debug&scenario=5 starts the 5th scenario in the list straight away.
@@ -212,6 +236,7 @@ function animate(): void {
 
   runner.update(dt, addThreat);
   for (const t of threats) t.update(dt, ctx);
+  soldier.update(dt, threats, ctx, (t) => (t.response = 'shoot'));
   for (const t of threats) if (t.done) t.dispose(ctx);
   threats = threats.filter((t) => !t.done);
 
@@ -225,8 +250,9 @@ function animate(): void {
   effects = effects.filter((fx) => !fx.done);
   responses.update(dt);
 
-  updateDefencePost(post, dt);
-  controls.update();
+  updateDefencePost(post, dt, environment.daylight);
+  updateS400(s400, dt);
+  if (!soldier.active) controls.update(); // orbit controls would move the camera otherwise
   rf.update(dt, threats);
   radar.update(dt, threats, camera, rf.bearings, classifyPanel.selected);
   marker.update(classifyPanel.selected, camera);
@@ -234,7 +260,15 @@ function animate(): void {
   updateHud(dt);
   scenarioPanel.update(dt, runner, threats.length);
 
+  // Draw the world, then the soldier's rifle on top (with its own camera).
+  renderer.clear();
   renderer.render(scene, camera);
+  if (soldier.active) {
+    environment.copyLightingTo(soldier.rifle.sun, soldier.rifle.hemi, camera.quaternion);
+    soldier.rifle.scene.environmentIntensity = 0.45 * environment.daylight;
+    renderer.clearDepth();
+    renderer.render(soldier.rifle.scene, soldier.rifle.camera);
+  }
   if (CAPTURE) captureFrame();
   requestAnimationFrame(animate);
 }

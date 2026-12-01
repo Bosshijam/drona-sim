@@ -27,8 +27,24 @@
               <kbd>5</kbd> Birds · <kbd>C</kbd> clear all
             </div>
             Click a target or radar dot to select · <kbd>Esc</kbd> deselect<br />
-          <kbd>M</kbd> monitor · <kbd>J</kbd> jam · <kbd>F</kbd> fire<br />
-          Drag to look around · scroll to zoom
+          <kbd>M</kbd> monitor · <kbd>J</kbd> jam · <kbd>F</kbd> fire · <kbd>L</kbd> S-400 missile<br />
+          Drag to look around · scroll to zoom · <kbd>V</kbd> soldier view
+          </div>
+        </div>
+        <!-- Soldier first-person overlay (press V) -->
+        <div id="soldier-ui" hidden>
+          <div id="crosshair"><i></i><i></i><i></i><i></i></div>
+          <div id="hitmarker"></div>
+          <div class="ammo">
+            <span id="ammo-mag">30</span><span class="ammo-sep">/</span><span id="ammo-reserve">180</span>
+            <div class="ammo-label">INSAS 5.56</div>
+            <div id="ammo-status"></div>
+          </div>
+          <div id="soldier-prompt">
+            <b>SOLDIER VIEW</b> · click to take control<br />
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · mouse aim<br />
+            left click fire · right click aim down sights · <kbd>R</kbd> reload<br />
+            <kbd>V</kbd> back to operator view · <kbd>Esc</kbd> release mouse
           </div>
         </div>
       </main>

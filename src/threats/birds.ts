@@ -21,6 +21,7 @@ const MAX_SPEED = 14;
 // They never attack; press C to clear them.
 export class BirdFlock extends Threat {
   readonly kind = 'bird' as const;
+  hitRadius = 0.6;
   private birds: Bird[] = [];
   private home: THREE.Vector3;
   private goal = new THREE.Vector3();
@@ -70,8 +71,17 @@ export class BirdFlock extends Threat {
 
   // Shooting a bird kills one bird (no explosion: there is no warhead).
   shootDown(): void {
-    const b = this.birds.shift();
+    this.killBird(0);
+  }
+
+  takeHit(member: number): void {
+    this.killBird(member);
+  }
+
+  private killBird(index: number): void {
+    const b = this.birds[index];
     if (!b) return;
+    this.birds.splice(index, 1);
     this.mesh.remove(b.mesh);
     disposeObject(b.mesh);
     if (this.birds.length === 0) this.done = true;

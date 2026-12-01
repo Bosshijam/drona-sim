@@ -15,6 +15,8 @@ export class LoiteringMunition extends Threat {
   readonly kind = 'loiter' as const;
   private propeller: THREE.Object3D;
   private speed = 32; // m/s (~115 km/h)
+  hitRadius = 1.4; // ~4 m wingspan
+  protected hitPoints = 3; // a plane can keep flying with a few holes in it
   private loiterTimer = 0;
   private turnDir = rand() < 0.5 ? 1 : -1; // clockwise or anticlockwise orbit
   private desired = new THREE.Vector3();

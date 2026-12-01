@@ -8,6 +8,7 @@ const RESPONSES: { kind: ResponseKind; label: string }[] = [
   { kind: 'monitor', label: 'MONITOR (M)' },
   { kind: 'jam', label: 'JAM (J)' },
   { kind: 'shoot', label: 'SHOOT (F)' },
+  { kind: 'missile', label: 'S-400 (L)' },
 ];
 
 // TEST MODE: show right/wrong straight after classifying. Real scoring comes in Feature 5.
@@ -112,9 +113,8 @@ export class ClassifyPanel {
     this.responseButtons.forEach((b, i) => b.classList.toggle('active', RESPONSES[i].kind === t.response));
 
     const chance = this.responses.hitChance(t);
-    this.hitChanceEl.textContent = chance === null
-      ? 'Gun: out of range'
-      : `Gun hit chance now: ${Math.round(chance * 100)}%`;
+    const gun = chance === null ? 'Gun: out of range' : `Gun hit chance now: ${Math.round(chance * 100)}%`;
+    this.hitChanceEl.textContent = `${gun} · ${this.responses.samStatus(t)}`;
 
     if (SHOW_ANSWER && t.classifiedAs) {
       const right = t.classifiedAs === t.kind;

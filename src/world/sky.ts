@@ -19,6 +19,7 @@ interface LightPreset {
   rayleigh: number; // how blue/red the sky shader is
   fogColor: string; // colour of haze and fog
   exposure: number; // overall image brightness
+  daylight: number; // 0..1, how much natural light there is (for glows and reflections)
 }
 
 const PRESETS: Record<TimeOfDay, LightPreset> = {
@@ -26,25 +27,25 @@ const PRESETS: Record<TimeOfDay, LightPreset> = {
   dawn: {
     sunElevation: 8, sunAzimuth: 140, sunColor: '#ffb07a', sunIntensity: 2.0,
     skyLight: '#e8c4ae', groundLight: '#6a5a48', hemiIntensity: 1.6,
-    turbidity: 8, rayleigh: 2.5, fogColor: '#c9b6aa', exposure: 0.65,
+    turbidity: 8, rayleigh: 2.5, fogColor: '#c9b6aa', exposure: 0.65, daylight: 0.7,
   },
   // Sun high and behind the post, so the view ahead is well lit.
   day: {
     sunElevation: 40, sunAzimuth: 35, sunColor: '#fff4e0', sunIntensity: 2.6,
     skyLight: '#bcd7ff', groundLight: '#5a5236', hemiIntensity: 0.9,
-    turbidity: 4, rayleigh: 1.2, fogColor: '#c3d2e2', exposure: 0.6,
+    turbidity: 4, rayleigh: 1.2, fogColor: '#c3d2e2', exposure: 0.6, daylight: 1,
   },
   // Sunset to the left of straight ahead: orange light, purple haze.
   dusk: {
     sunElevation: 7, sunAzimuth: 220, sunColor: '#ff8a4a', sunIntensity: 1.8,
     skyLight: '#c9a0a8', groundLight: '#4a3c30', hemiIntensity: 1.5,
-    turbidity: 10, rayleigh: 3, fogColor: '#a98a8c', exposure: 0.65,
+    turbidity: 10, rayleigh: 3, fogColor: '#a98a8c', exposure: 0.65, daylight: 0.6,
   },
   // Moonlight: dim and blue, but enough to make out the land.
   night: {
     sunElevation: 18, sunAzimuth: 158, sunColor: '#a9bcff', sunIntensity: 0.8,
     skyLight: '#5a6c9a', groundLight: '#1c2230', hemiIntensity: 0.9,
-    turbidity: 0, rayleigh: 0, fogColor: '#141d30', exposure: 1.25,
+    turbidity: 0, rayleigh: 0, fogColor: '#141d30', exposure: 1.25, daylight: 0.12,
   },
 };
 
@@ -100,6 +101,8 @@ export class Environment {
   private sun = new THREE.DirectionalLight();
   private hemi = new THREE.HemisphereLight();
   private fog = new THREE.FogExp2('#ffffff', 0.001);
+  private sunDir = new THREE.Vector3(0, 1, 0);
+  daylight = 1; // 0..1 natural light level of the current conditions
 
   constructor(scene: THREE.Scene, private renderer: THREE.WebGLRenderer) {
     // Daytime sky (realistic sky shader, a big box 5000 m from the centre).
@@ -156,7 +159,7 @@ export class Environment {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0005;
     const s = this.sun.shadow.camera;
-    s.left = -60; s.right = 60; s.top = 60; s.bottom = -60;
+    s.left = -80; s.right = 80; s.top = 80; s.bottom = -80; // covers the post and the S-400 battery
     s.near = 1; s.far = 800;
     scene.add(this.sun, this.hemi);
 
@@ -186,6 +189,8 @@ export class Environment {
     u.turbidity.value = p.turbidity;
     u.rayleigh.value = p.rayleigh;
     this.moon.position.copy(sunDir).multiplyScalar(4100);
+    this.sunDir.copy(sunDir);
+    this.daylight = p.daylight;
 
     // Fog scatters sunlight: the direct sun gets weaker and the soft all-round light stronger.
     this.sun.color.set(p.sunColor);
@@ -209,6 +214,20 @@ export class Environment {
     hu.horizonAlpha.value = edge;
     hu.topAlpha.value = 0.98 * edge ** 4;
   }
+
+  // Give another scene (the soldier's rifle) the same lighting as the world.
+  // viewRotation turns the sun direction into the rifle camera's point of view.
+  // Close-up metal catches moonlight too strongly, so the light is dimmed in the dark.
+  copyLightingTo(sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight, viewRotation: THREE.Quaternion): void {
+    const scale = 0.3 + 0.7 * this.daylight;
+    sun.color.copy(this.sun.color);
+    sun.intensity = this.sun.intensity * scale;
+    sun.position.copy(this.sunDir).applyQuaternion(viewRotation.clone().invert());
+    hemi.color.copy(this.hemi.color);
+    hemi.groundColor.copy(this.hemi.groundColor);
+    hemi.intensity = this.hemi.intensity * scale;
+  }
+
 }
 
 // Stars in three layers (many faint, some medium, few bright) for a natural look.

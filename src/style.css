@@ -244,7 +244,7 @@ kbd {
 
 .resp-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
 
@@ -348,3 +348,77 @@ kbd {
   margin-top: 2px;
   color: #8dffbe;
 }
+
+/* ---- Soldier first-person view ---- */
+#soldier-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+/* four short lines around the centre, with a gap in the middle */
+#crosshair i {
+  position: absolute;
+  background: rgba(220, 255, 230, 0.85);
+  box-shadow: 0 0 2px #000;
+}
+#crosshair i:nth-child(1) { width: 2px; height: 8px; left: -1px; top: -14px; }
+#crosshair i:nth-child(2) { width: 2px; height: 8px; left: -1px; top: 6px; }
+#crosshair i:nth-child(3) { width: 8px; height: 2px; left: -14px; top: -1px; }
+#crosshair i:nth-child(4) { width: 8px; height: 2px; left: 6px; top: -1px; }
+
+/* X that flashes when a bullet hits */
+#hitmarker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  opacity: 0;
+  background:
+    linear-gradient(45deg, transparent 45%, #ff5a4a 45%, #ff5a4a 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, #ff5a4a 45%, #ff5a4a 55%, transparent 55%);
+}
+#hitmarker.show { opacity: 1; }
+
+.ammo {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  text-align: right;
+  color: #e8f5ea;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+#ammo-mag { font-size: 34px; font-weight: 700; }
+.ammo-sep { margin: 0 4px; opacity: 0.6; font-size: 20px; }
+#ammo-reserve { font-size: 20px; opacity: 0.8; }
+.ammo-label { font-size: 11px; opacity: 0.7; letter-spacing: 0.1em; }
+#ammo-status { font-size: 12px; color: #ffcf6b; min-height: 1em; }
+
+#soldier-prompt {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border: 1px solid rgba(120, 255, 180, 0.4);
+  border-radius: 6px;
+  background: rgba(6, 18, 14, 0.75);
+  color: #8dffbe;
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: center;
+  white-space: nowrap;
+}
+#soldier-prompt kbd { margin: 0 1px; }
+
+/* In soldier view the help box is in the way: show only the contact list. */
+body.soldier-mode .hud-help { display: none; }

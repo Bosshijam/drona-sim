@@ -23,6 +23,21 @@ import {
 export const COMPOUND_HALF_SIZE = 18; // the wall is 36 m x 36 m
 export const MG_POSITION = new THREE.Vector3(0, 0, -15); // machine-gun nest
 
+// Areas a soldier cannot walk through (x/z boxes, in metres). Keep in sync with the layout below.
+export interface Box2 { minX: number; maxX: number; minZ: number; maxZ: number }
+const box = (x: number, z: number, hx: number, hz: number): Box2 => ({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
+export const POST_OBSTACLES: Box2[] = [
+  box(-12, 9, 2.9, 2.4), // bunker
+  box(10, 7, 2.4, 3.2), // tent
+  box(13, -12, 1.8, 2.4), // radar trailer
+  box(14, -3, 1.3, 1.3), // jammer mast
+  box(-14, -14, 2.0, 2.0), // watchtower legs
+  box(12, 13, 0.8, 0.5), // generator
+  box(-15.4, 3.6, 0.9, 0.9), // drums
+];
+// The MG nest's sandbag ring: a soldier can only get in or out through the gap at the back.
+export const NEST_RING = { inner: 1.75, outer: 2.6, gapHalfAngle: 0.7 };
+
 const rng = new Rng(7);
 
 // ---------- Shared materials ----------
@@ -242,7 +257,11 @@ function createMgNest(): THREE.Group {
   netGeo.computeVertexNormals();
   const net = new THREE.Mesh(netGeo, new THREE.MeshStandardMaterial({
     map: camoNetTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1,
+    // Light shining through the leaves: keeps the underside dark green instead of black
+    // (strength follows the daylight, see updateDefencePost).
+    emissive: new THREE.Color('#c8d890'), emissiveMap: camoNetTexture(),
   }));
+  net.name = 'camoNet';
   net.position.y = 2.6;
   net.receiveShadow = true;
   g.add(net);
@@ -460,7 +479,11 @@ export function createDefencePost(): THREE.Group {
 }
 
 // Called every frame: radar antenna rotates and the flag waves in the wind.
-export function updateDefencePost(post: THREE.Group, dt: number): void {
+// daylight (0..1) sets how much light shines through the camo net.
+export function updateDefencePost(post: THREE.Group, dt: number, daylight: number): void {
+  const net = post.getObjectByName('camoNet') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  if (net) net.material.emissiveIntensity = 0.5 * daylight;
+
   post.userData.time += dt;
   const t: number = post.userData.time;
 

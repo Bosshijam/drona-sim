@@ -22,6 +22,7 @@ const MAX_SPEED = 26; // m/s
 // then split up and each dive onto a different part of the post.
 export class Swarm extends Threat {
   readonly kind = 'swarm' as const;
+  hitRadius = 0.55;
   private members: Member[] = [];
   private centre = new THREE.Vector3();
   private force = new THREE.Vector3();
@@ -84,7 +85,16 @@ export class Swarm extends Threat {
 
   // One burst can only bring down one member of the swarm.
   shootDown(ctx: ThreatContext): void {
-    const m = this.members[0];
+    this.killMember(0, ctx);
+  }
+
+  // A bullet hit one particular member.
+  takeHit(member: number, ctx: ThreatContext): void {
+    this.killMember(member, ctx);
+  }
+
+  private killMember(index: number, ctx: ThreatContext): void {
+    const m = this.members[index];
     if (!m) return;
     ctx.explode(m.mesh.position.clone());
     this.removeMember(m);
